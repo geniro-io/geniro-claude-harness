@@ -25,7 +25,7 @@
 #   4. `$PWD` (last resort — no git, no .geniro)
 #
 # Every printed path is physical (`pwd -P`). A worktree whose main checkout was
-# moved or renamed makes git fail; that case warns on stderr (once per shell that exports the guard) (stdout stays the fallback path) and continues at 2.
+# moved or renamed makes git fail; that case warns on stderr (stdout stays the fallback path) and continues at 2.
 #
 # Pre-consolidation each helper had its own near-copy (_red_repo_root,
 # _el_repo_root, _ql_repo_root, _ls_repo_root, _us_repo_root) and a couple
@@ -34,6 +34,8 @@
 # the drift surface.
 #
 # Output: prints the resolved path to stdout. Always rc=0, also under `set -e`.
+# _gr_resolve is the same lookup run in the caller's shell: it sets _GR_ROOT, so
+# the stale-gitdir warning is not repeated by a caller that resolves once.
 
 # Physical (symlink-free) absolute form of directory $1; prints nothing if absent.
 _gr_phys() {
@@ -121,7 +123,7 @@ _gr_walk_root() {  # [start dir, default $PWD] [toplevel the caller already reso
   return 0
 }
 
-_geniro_repo_root() {
+_gr_resolve() {
   local raw nl common toplevel main out stale tab g
   nl=$'\n'
   raw="$(git rev-parse --path-format=absolute --git-common-dir --show-toplevel 2>/dev/null)" || true
@@ -157,7 +159,7 @@ _geniro_repo_root() {
     fi
   fi
   if [ -n "$main" ] && [ "$toplevel" != "$main" ]; then
-    echo "$main"
+    _GR_ROOT="$main"
     return 0
   fi
 
@@ -171,7 +173,12 @@ _geniro_repo_root() {
       echo "geniro: this worktree's main checkout is missing at ${g%/.git/worktrees/*} (moved or renamed?) — .geniro/ writes fall back to $out; run 'git worktree repair ${stale%%"$tab"*}' from the main checkout's new location." >&2
     fi
   fi
-  echo "$out"
+  _GR_ROOT="$out"
+}
+
+_geniro_repo_root() {
+  _gr_resolve
+  printf '%s\n' "$_GR_ROOT"
 }
 
 # Resolve the directory the L4 custom-instruction files are loaded from.

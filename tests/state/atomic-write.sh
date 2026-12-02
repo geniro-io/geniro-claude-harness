@@ -1493,6 +1493,38 @@ else
   fail "atomic_state_edit — 200 KB took ${elapsed}s, rc=$rc"
 fi
 
+# --- GENIRO_PLANNING_ROOT: relative .geniro/planning/<ticket> targets -----------
+pw="$(cd "$(mktemp -d "$TMPDIR/planroute.XXXXXX")" && pwd -P)"
+git init -q -b main "$pw/main"
+git -C "$pw/main" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init
+git -C "$pw/main" worktree add -q "$pw/wt" -b feat/pw 2>/dev/null
+pw_wt="$(cd "$pw/wt" && pwd -P)"
+( cd "$pw/wt" && GENIRO_PLANNING_ROOT=worktree bash -c 'source "$1/lib/atomic-state-write.sh"; printf "w\n" | atomic_state_write ".geniro/planning/tk/state.md"' _ "$REPO_ROOT" )
+if [ "$(cat "$pw_wt/.geniro/planning/tk/state.md" 2>/dev/null)" = "w" ] && [ ! -e "$pw/main/.geniro/planning/tk" ]; then
+  pass "planning root — mode worktree: a relative ticket write from the worktree lands in the worktree"
+else
+  fail "planning root — mode worktree: ticket write misrouted"
+fi
+( cd "$pw/wt" && bash -c 'source "$1/lib/atomic-state-write.sh"; printf "m\n" | atomic_state_write ".geniro/planning/tm/state.md"' _ "$REPO_ROOT" )
+if [ "$(cat "$pw/main/.geniro/planning/tm/state.md" 2>/dev/null)" = "m" ] && [ ! -e "$pw_wt/.geniro/planning/tm" ]; then
+  pass "planning root — mode main: the same write lands in the main checkout"
+else
+  fail "planning root — mode main: ticket write misrouted"
+fi
+mkdir -p "$pw/main/.geniro/planning/old"
+( cd "$pw/wt" && GENIRO_PLANNING_ROOT=worktree bash -c 'source "$1/lib/atomic-state-write.sh"; printf "o\n" | atomic_state_write ".geniro/planning/old/state.md"' _ "$REPO_ROOT" )
+if [ "$(cat "$pw/main/.geniro/planning/old/state.md" 2>/dev/null)" = "o" ] && [ ! -e "$pw_wt/.geniro/planning/old" ]; then
+  pass "planning root — mode worktree: a ticket folder that exists only in main stays in main"
+else
+  fail "planning root — mode worktree: main-only ticket folder was split"
+fi
+( cd "$pw/wt" && GENIRO_PLANNING_ROOT=worktree bash -c 'source "$1/lib/atomic-state-write.sh"; printf "f\n" | atomic_state_write ".geniro/planning/_FEATURES.md"' _ "$REPO_ROOT" )
+if [ "$(cat "$pw/main/.geniro/planning/_FEATURES.md" 2>/dev/null)" = "f" ] && [ ! -e "$pw_wt/.geniro/planning/_FEATURES.md" ]; then
+  pass "planning root — mode worktree: an underscore-prefixed planning file always lands in main"
+else
+  fail "planning root — mode worktree: _FEATURES.md misrouted"
+fi
+
 echo
 echo "Tests run:    $TESTS_RUN"
 echo "Tests failed: $TESTS_FAILED"
@@ -1500,7 +1532,7 @@ echo "Tests failed: $TESTS_FAILED"
 
 # An expected total: deleting a case would otherwise report a smaller green run.
 # Update this number in the same commit that adds or removes a case.
-EXPECTED_TESTS=106
+EXPECTED_TESTS=110
 if [ "$TESTS_RUN" -ne "$EXPECTED_TESTS" ]; then
   echo "FAIL: expected $EXPECTED_TESTS assertions, ran $TESTS_RUN — a case was added or dropped without updating EXPECTED_TESTS" >&2
   exit 1

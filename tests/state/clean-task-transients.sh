@@ -181,6 +181,36 @@ fi
 ( cd "$mr/wt" && clean_task_transients "" ); rc=$?
 if [ "$rc" -eq 0 ]; then pass "clean_task_transients — empty arg stays a no-op rc 0"; else fail "clean_task_transients — empty arg rc=$rc"; fi
 
+# Test 9: GENIRO_PLANNING_ROOT=worktree routes a relative planning ticket dir to
+# the worktree; a ticket dir that exists only in main stays in main; mode main
+# is unchanged.
+pw="$(cd "$(mktemp -d "$TMPDIR/planroute.XXXXXX")" && pwd -P)"
+git init -q -b main "$pw/main"
+git -C "$pw/main" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init
+git -C "$pw/main" worktree add -q "$pw/wt" -b feat/pw 2>/dev/null
+seed_task_dir "$pw/main/.geniro/planning/t"
+seed_task_dir "$pw/wt/.geniro/planning/t"
+seed_task_dir "$pw/main/.geniro/planning/only-main"
+( cd "$pw/wt" && GENIRO_PLANNING_ROOT=worktree clean_task_transients ".geniro/planning/t" )
+if [ ! -f "$pw/wt/.geniro/planning/t/.research-backend.md" ] && [ -f "$pw/main/.geniro/planning/t/.research-backend.md" ]; then
+  pass "clean_task_transients — mode worktree: relative ticket dir cleans the worktree's, not main's"
+else
+  fail "clean_task_transients — mode worktree: ticket dir misrouted"
+fi
+( cd "$pw/wt" && GENIRO_PLANNING_ROOT=worktree clean_task_transients ".geniro/planning/only-main" )
+if [ ! -f "$pw/main/.geniro/planning/only-main/.research-backend.md" ] && [ -f "$pw/main/.geniro/planning/only-main/spec.md" ]; then
+  pass "clean_task_transients — mode worktree: a ticket dir that exists only in main is cleaned there"
+else
+  fail "clean_task_transients — mode worktree: main-only ticket dir not cleaned"
+fi
+seed_task_dir "$pw/wt/.geniro/planning/t"
+( cd "$pw/wt" && clean_task_transients ".geniro/planning/t" )
+if [ -f "$pw/wt/.geniro/planning/t/.research-backend.md" ] && [ ! -f "$pw/main/.geniro/planning/t/.research-backend.md" ]; then
+  pass "clean_task_transients — mode main: relative ticket dir still resolves to main"
+else
+  fail "clean_task_transients — mode main: routing changed"
+fi
+
 echo
 echo "Tests run:    $TESTS_RUN"
 echo "Tests failed: $TESTS_FAILED"

@@ -171,14 +171,44 @@ if [ -f "$_geniro_unit_helper" ]; then
   source "$_geniro_unit_helper" 2>/dev/null || true
 fi
 if ! command -v _geniro_planning_root >/dev/null 2>&1; then
-  _geniro_planning_root() { printf '%s' "$GENIRO_ROOT/.geniro/planning"; }
+  _geniro_planning_root() {
+    local gd cd_ top br
+    br="$(git branch --show-current 2>/dev/null || true)"
+    case "$br" in main|master|develop|trunk) printf '%s' "$GENIRO_ROOT/.geniro/planning"; return 0 ;; esac
+    if [ "${GENIRO_PLANNING_ROOT:-}" = worktree ]; then
+      gd="$(git rev-parse --path-format=absolute --git-dir 2>/dev/null || true)"
+      cd_="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+      [ -n "$gd" ] && gd="$(cd "$gd" 2>/dev/null && pwd -P)"
+      [ -n "$cd_" ] && cd_="$(cd "$cd_" 2>/dev/null && pwd -P)"
+      top="$(git rev-parse --show-toplevel 2>/dev/null | { read -r _t && cd "$_t" 2>/dev/null && pwd -P; })"
+      if [ -n "$gd" ] && [ -n "$cd_" ] && [ "$gd" != "$cd_" ] && [ -n "$top" ]; then
+        printf '%s' "$top/.geniro/planning"
+        return 0
+      fi
+    fi
+    printf '%s' "$GENIRO_ROOT/.geniro/planning"
+  }
   _geniro_unit_dir() { printf '%s/%s' "$(_geniro_planning_root)" "$(_geniro_branch_slug "${1:-}")"; }
 fi
 PLANNING_ROOT="$(_geniro_planning_root)"
-# Legacy fallback: task dirs created under the cwd's own .geniro/planning inside a linked worktree.
-LEGACY_PLANNING="$PWD/.geniro/planning"
-if [ -d "$LEGACY_PLANNING" ] && [ "$(cd "$LEGACY_PLANNING" && pwd -P)" = "$(cd "$PLANNING_ROOT" 2>/dev/null && pwd -P)" ]; then
+# Legacy fallback: task dirs created under the tree's own .geniro/planning inside a linked worktree.
+_pl_top="$(git rev-parse --show-toplevel 2>/dev/null | { read -r _t && cd "$_t" 2>/dev/null && pwd -P; })"
+LEGACY_PLANNING="${_pl_top:-$PWD}/.geniro/planning"
+_pl_real="$(cd "$PLANNING_ROOT" 2>/dev/null && pwd -P)"
+if [ -d "$LEGACY_PLANNING" ] && [ "$(cd "$LEGACY_PLANNING" && pwd -P)" = "$_pl_real" ]; then
   LEGACY_PLANNING=""
+fi
+# Mode worktree: tickets started in the main checkout before the switch still resume.
+ALT_PLANNING=""
+if command -v _geniro_planning_mode >/dev/null 2>&1; then _pl_mode="$(_geniro_planning_mode)"; else _pl_mode="${GENIRO_PLANNING_ROOT:-}"; fi
+if [ "$_pl_mode" = worktree ] && [ -d "$GENIRO_ROOT/.geniro/planning" ]; then
+  _pl_main_real="$(cd "$GENIRO_ROOT/.geniro/planning" && pwd -P)"
+  if [ "$_pl_main_real" != "$_pl_real" ]; then
+    ALT_PLANNING="$_pl_main_real"
+    if [ -d "$LEGACY_PLANNING" ] && [ "$(cd "$LEGACY_PLANNING" && pwd -P)" = "$ALT_PLANNING" ]; then
+      LEGACY_PLANNING=""
+    fi
+  fi
 fi
 
 # Find the nearest .geniro/safety.json walking up from cwd, like
@@ -301,12 +331,14 @@ task_dir=""
 # finished task here cannot shadow an in-flight Tier 1b/2 candidate.
 if [ -n "$slug" ]; then
   for _cand in "$(_geniro_unit_dir)/state.md" "$PLANNING_ROOT/$slug/state.md" \
+               ${ALT_PLANNING:+"$ALT_PLANNING/$slug/state.md"} \
                ${LEGACY_PLANNING:+"$LEGACY_PLANNING/$slug/state.md"}; do
     if [ -f "$_cand" ] && ! _is_terminal_candidate "$_cand"; then
       # A state.md bound by frontmatter (not by slug) that records another
       # worktree belongs to that worktree's run; Tier 2 applies the gate.
       _cand_wt=""
-      [ "$_cand" != "$PLANNING_ROOT/$slug/state.md" ] && [ "$_cand" != "${LEGACY_PLANNING:-/nonexistent}/$slug/state.md" ] \
+      [ "$_cand" != "$PLANNING_ROOT/$slug/state.md" ] && [ "$_cand" != "${ALT_PLANNING:-/nonexistent}/$slug/state.md" ] \
+        && [ "$_cand" != "${LEGACY_PLANNING:-/nonexistent}/$slug/state.md" ] \
         && _cand_wt="$(_fm_scalar_quick "$_cand" worktree)"
       if [ -n "$_cand_wt" ] && [ "$(cd "$_cand_wt" 2>/dev/null && pwd -P)" != "$(git rev-parse --show-toplevel 2>/dev/null | { read -r _t && cd "$_t" 2>/dev/null && pwd -P; })" ]; then
         continue
@@ -384,6 +416,7 @@ fi
 _state_candidates() {
   {
     find "$PLANNING_ROOT" -maxdepth 2 -name 'state.md' -type f 2>/dev/null
+    [ -n "$ALT_PLANNING" ] && find "$ALT_PLANNING" -maxdepth 2 -name 'state.md' -type f 2>/dev/null
     [ -n "$LEGACY_PLANNING" ] && find "$LEGACY_PLANNING" -maxdepth 2 -name 'state.md' -type f 2>/dev/null
     find ./.geniro/state -maxdepth 3 -name 'state.md' -type f 2>/dev/null
     if [ "$GENIRO_ROOT" != "." ] && [ "$GENIRO_ROOT" != "$PWD" ]; then
@@ -859,8 +892,7 @@ esac
 
 BLOCK1="$_prefix
 SKILL.md instructions and conversation nuance may have been lost — re-read these
-files before continuing. Each .geniro/ path is already resolved to the main
-checkout's copy. Inside a skill run the
+files before continuing. Each .geniro/ path below is already resolved. Inside a skill run the
 .geniro/instructions/* entries go through the canonical loader; everything else
 is a direct Read:"
 
@@ -874,9 +906,22 @@ _wt_cd="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || t
 [ -n "$_wt_cd" ] && _wt_cd="$(cd "$_wt_cd" 2>/dev/null && pwd -P)"
 if [ -n "$_wt_gd" ] && [ -n "$_wt_cd" ] && [ "$_wt_gd" != "$_wt_cd" ] \
    && [ -d "$GENIRO_ROOT/.geniro" ]; then
-  BLOCK1="This session runs in a linked git worktree. .geniro/ files are written to and
+  if [ "$_pl_mode" = worktree ] && [ "$PLANNING_ROOT" != "$GENIRO_ROOT/.geniro/planning" ]; then
+    BLOCK1="This session runs in a linked git worktree. New ticket folders for this branch are created under $PLANNING_ROOT;
+every other .geniro/ file is in the main checkout at $GENIRO_ROOT/.geniro/.
+$BLOCK1"
+  elif [ "$_pl_mode" = worktree ]; then
+    BLOCK1="This session runs in a linked git worktree. .geniro/ files are written to and
 looked up in the main checkout at $GENIRO_ROOT/.geniro/.
 $BLOCK1"
+  else
+    BLOCK1="This session runs in a linked git worktree. .geniro/ files are written to and
+looked up in the main checkout at $GENIRO_ROOT/.geniro/. To keep each ticket's folder in its
+worktree instead, set GENIRO_PLANNING_ROOT=worktree: in the main checkout's .claude/settings.local.json
+as \"env\" (Claude Code 2.1.211 or later, not on Windows; otherwise the committed .claude/settings.json
+or an export in the shell).
+$BLOCK1"
+  fi
 fi
 
 # A linked worktree whose .git file points at a gitdir that no longer exists:

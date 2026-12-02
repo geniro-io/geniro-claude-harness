@@ -68,8 +68,8 @@ Wired as `SessionStart` with `matcher: "compact|resume|startup"` (Anthropic-cano
 
 Emits an `additionalContext` block-set:
 
-- Per-source prefix (compact / resume / startup). From a linked worktree it also names the main checkout as where `.geniro/` files are written and looked up — a session with no skill running never reads the loader, so without the line it searches its own cwd and reports the project's instructions missing.
-- Suggested files (L4 instructions set — `global.md` / `memory.md` / `code-style.md` / per-skill — routed through `load-custom-instructions.md` MODE: refresh; CLAUDE.md, `_FEATURES.md`, state.md, spec.md, plan.md as direct Reads). `.geniro/` paths are pre-resolved to the main checkout's absolute path, the loader's only source; an external instructions dir is listed flat.
+- Per-source prefix (compact / resume / startup). From a linked worktree it also names where `.geniro/` files are written and looked up (the main checkout, plus the worktree for new ticket folders when `GENIRO_PLANNING_ROOT=worktree`) — a session with no skill running never reads the loader, so without the line it searches its own cwd and reports the project's instructions missing.
+- Suggested files (L4 instructions set — `global.md` / `memory.md` / `code-style.md` / per-skill — routed through `load-custom-instructions.md` MODE: refresh; CLAUDE.md, `_FEATURES.md`, state.md, spec.md, plan.md as direct Reads). `.geniro/` paths are pre-resolved to absolute paths under their resolver's root — the main checkout, the loader's only source, or `_geniro_planning_root` for a ticket folder; an external instructions dir is listed flat.
 - Validation-failure recovery directive (when `validate_state_file` reports a structural error).
 - Helper-missing notice (when the validator binary itself is absent).
 - Moved-main notice — when the worktree's `.git` file points at a main checkout that no longer exists, the block says `.geniro/` writes fall back to the worktree and to run `git worktree repair`.

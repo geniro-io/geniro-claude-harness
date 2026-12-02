@@ -60,8 +60,9 @@ esac
 [ "$GENIRO_APPEND_MAX_BYTES" -lt 1 ] && GENIRO_APPEND_MAX_BYTES=4094
 
 # A relative `.geniro/…` target is rewritten to <main checkout>/.geniro/…, so a
-# call from a linked worktree or a subdirectory still lands in main. Absolute
-# paths and any other relative path pass through.
+# call from a linked worktree or a subdirectory still lands in main; a relative
+# `.geniro/planning/<ticket>/…` follows GENIRO_PLANNING_ROOT (lib/unit-dir.sh).
+# Absolute paths and any other relative path pass through.
 if [ -z "${_ASW_DEPS_LOADED:-}" ]; then
   # Cross-shell self-location (see emit-learning.sh): BASH_SOURCE is bash-only.
   if [ -n "${BASH_SOURCE:-}" ]; then
@@ -74,18 +75,22 @@ if [ -z "${_ASW_DEPS_LOADED:-}" ]; then
   _asw_script_dir="$(cd "$(dirname "$_asw_self")" && pwd)"
   # shellcheck disable=SC1091
   source "$_asw_script_dir/repo-root.sh"
+  # shellcheck disable=SC1091
+  source "$_asw_script_dir/unit-dir.sh"
   _ASW_DEPS_LOADED=1
 fi
 
 _atomic_state_resolve_target() {
-  local rest root
+  local rest
   case "$1" in
     .geniro/*) rest="$1" ;;
     ./.geniro/*) rest="${1#./}" ;;
     *) printf '%s' "$1"; return 0 ;;
   esac
-  root="$(_geniro_repo_root)" || true
-  if [ -n "$root" ]; then printf '%s' "$root/$rest"; else printf '%s' "$1"; fi
+  _ud_target_into "$rest"
+  if [ -n "$_ud_target" ]; then printf '%s' "$_ud_target"; return 0; fi
+  _gr_resolve
+  if [ -n "$_GR_ROOT" ]; then printf '%s' "$_GR_ROOT/$rest"; else printf '%s' "$1"; fi
 }
 
 # Per-file sync capability, probed once per shell.

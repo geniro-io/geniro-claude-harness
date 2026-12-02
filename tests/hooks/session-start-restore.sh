@@ -2177,6 +2177,95 @@ else
   fail "planning root: primary state.md not restored from linked worktree"
 fi
 
+# GENIRO_PLANNING_ROOT=worktree: ticket folders live in the linked worktree;
+# a ticket started in the main checkout before the switch still resumes.
+_wt_state() { # <path> <branch>
+  mkdir -p "$(dirname "$1")"
+  printf -- '---\ntier: T1\nproducer: implement\nschema-version: 1\nbranch: %s\ntimestamp: 2026-05-19T15:00:00Z\nphase: implement\nstatus: in-progress\nnon-resumable-actions: []\n---\n\nbody\n' "$2" > "$1"
+}
+primary="$(mktemp -d "$TMPDIR_BASE/wtmode-primary.XXXXXX")"
+cd "$primary" && git init -q -b main \
+  && printf '.geniro/\n' > .gitignore && git add .gitignore \
+  && git -c user.email=t@t -c user.name=t commit -q -m init || exit 1
+primary="$(pwd -P)"
+linked="$TMPDIR_BASE/wtmode-linked"
+git worktree add -q "$linked" -b feature/wtmode 2>/dev/null || exit 1
+linked="$(cd "$linked" && pwd -P)"
+mkdir -p "$primary/.geniro" "$linked/.geniro"
+
+_wt_state "$linked/.geniro/planning/wtmode-ticket/state.md" feature/wtmode
+out=$(GENIRO_PLANNING_ROOT=worktree run_hook startup "$linked")
+ac=$(echo "$out" | jq -r '.hookSpecificOutput.additionalContext // ""')
+if grep -q "Active task detected" <<<"$ac" && grep -qF "$linked/.geniro/planning/wtmode-ticket/state.md" <<<"$ac"; then
+  pass "mode worktree: ticket folder in the linked worktree resumes"
+else
+  fail "mode worktree: worktree-held ticket not resumed"
+fi
+grep -qF "New ticket folders for this branch are created under $linked/.geniro/planning" <<<"$ac" \
+  && grep -qF "every other .geniro/ file is in the main checkout at $primary/.geniro/" <<<"$ac" \
+  && ! grep -qF "set GENIRO_PLANNING_ROOT=worktree" <<<"$ac" \
+  && pass "mode worktree: notice names the resolved ticket folder and the main checkout" \
+  || fail "mode worktree: notice text wrong"
+out=$(run_hook startup "$linked")
+ac=$(echo "$out" | jq -r '.hookSpecificOutput.additionalContext // ""')
+grep -qF "looked up in the main checkout at $primary/.geniro/" <<<"$ac" \
+  && grep -qF "set GENIRO_PLANNING_ROOT=worktree" <<<"$ac" \
+  && ! grep -qF "New ticket folders for this branch" <<<"$ac" \
+  && pass "mode main: notice keeps the main-checkout sentence and names the setting" \
+  || fail "mode main: notice text wrong"
+
+rm -rf "$linked/.geniro/planning"
+_wt_state "$primary/.geniro/planning/wtmode-old/state.md" feature/wtmode
+out=$(GENIRO_PLANNING_ROOT=worktree run_hook startup "$linked")
+ac=$(echo "$out" | jq -r '.hookSpecificOutput.additionalContext // ""')
+if grep -q "Active task detected" <<<"$ac" && grep -qF "$primary/.geniro/planning/wtmode-old/state.md" <<<"$ac"; then
+  pass "mode worktree: a ticket started in the main checkout before the switch still resumes"
+else
+  fail "mode worktree: pre-switch ticket in main not resumed"
+fi
+_wt_state "$linked/.geniro/planning/wtmode-new/state.md" feature/wtmode
+out=$(GENIRO_PLANNING_ROOT=worktree run_hook startup "$linked")
+ac=$(echo "$out" | jq -r '.hookSpecificOutput.additionalContext // ""')
+[ "$(grep -o "wtmode-old/state.md" <<<"$ac" | wc -l | tr -d ' ')" -le 1 ] && grep -qF "$linked/.geniro/planning/wtmode-new/state.md" <<<"$ac" \
+  && pass "mode worktree: main-held and worktree-held tickets coexist, worktree-bound one wins" \
+  || fail "mode worktree: coexisting tickets mis-resolved"
+
+# Subdirectory session still finds the tree's own planning dir.
+mkdir -p "$linked/sub/dir"
+out=$(GENIRO_PLANNING_ROOT=worktree run_hook startup "$linked/sub/dir")
+ac=$(echo "$out" | jq -r '.hookSpecificOutput.additionalContext // ""')
+grep -qF "$linked/.geniro/planning/wtmode-new/state.md" <<<"$ac" \
+  && pass "mode worktree: a session in a subdirectory resumes the worktree's ticket" \
+  || fail "mode worktree: subdirectory session missed the ticket"
+
+# No lib/: the fallback planning root honours the setting in a linked worktree.
+out=$(printf '{"source":"startup","cwd":"%s"}' "$linked" \
+  | GENIRO_PLANNING_ROOT=worktree CLAUDE_PLUGIN_ROOT=/tmp/no-such-dir-$$ bash "$HOOK")
+ac=$(echo "$out" | jq -r '.hookSpecificOutput.additionalContext // ""')
+grep -qF "$linked/.geniro/planning/wtmode-new/state.md" <<<"$ac" \
+  && pass "no lib: fallback planning root is the worktree's with the setting on" \
+  || fail "no lib: fallback planning root ignored the setting"
+
+# An integration branch in a linked worktree sends everything to main: no
+# ticket-folder line, and no hint to turn the setting on.
+integ="$TMPDIR_BASE/wtmode-integ"
+git -C "$primary" worktree add -q "$integ" -b develop 2>/dev/null || exit 1
+integ="$(cd "$integ" && pwd -P)"
+out=$(GENIRO_PLANNING_ROOT=worktree run_hook startup "$integ")
+ac=$(echo "$out" | jq -r '.hookSpecificOutput.additionalContext // ""')
+grep -qF "looked up in the main checkout at $primary/.geniro/" <<<"$ac" \
+  && ! grep -qF "New ticket folders for this branch" <<<"$ac" \
+  && ! grep -qF "set GENIRO_PLANNING_ROOT=worktree" <<<"$ac" \
+  && pass "mode worktree: integration branch gets the main-checkout sentence only" \
+  || fail "mode worktree: integration branch notice wrong"
+mkdir -p "$integ/.geniro/planning"
+out=$(printf '{"source":"startup","cwd":"%s"}' "$integ" \
+  | GENIRO_PLANNING_ROOT=worktree CLAUDE_PLUGIN_ROOT=/tmp/no-such-dir-$$ bash "$HOOK")
+ac=$(echo "$out" | jq -r '.hookSpecificOutput.additionalContext // ""')
+! grep -qF "New ticket folders for this branch" <<<"$ac" \
+  && pass "no lib: an integration branch keeps the planning root in main" \
+  || fail "no lib: integration branch planning root moved to the worktree"
+
 # ---------------------------------------------------------------------------
 # Summary
 # ---------------------------------------------------------------------------

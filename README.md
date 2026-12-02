@@ -109,7 +109,7 @@ The plugin itself ships globally — agents, skills, and hooks live inside the i
 └── workflow/               # optional integrations (issue tracker, PR flow)
 ```
 
-`.geniro/` is gitignored by default, except `workflow/`, `instructions/`, and `actions/` which are meant to be committed so the team shares the same rules and integrations. Every write lands in the main checkout, never a linked worktree, and instructions, workflow and actions are read from it only, so everything can be analysed in one place; committing any of it is your project's choice.
+`.geniro/` is gitignored by default, except `workflow/`, `instructions/`, and `actions/` which are meant to be committed so the team shares the same rules and integrations. Instructions, workflow, actions, knowledge and skill state are written to and read from the main checkout only, so everything can be analysed in one place; ticket folders go where "Where ticket documents live" says. Committing any of it is your project's choice.
 
 ### Subagent models
 
@@ -144,6 +144,32 @@ Each skill reads from and writes to `.geniro/` so context survives across compac
 - **Rules persist** — `/geniro:instructions` manages `.geniro/instructions/`, and every relevant skill applies the canonical loader at `skills/_shared/load-custom-instructions.md` on every run (as its first action, before any question it asks you, plus phase-boundary refreshes) to read `global.md` + `memory.md` + per-skill file + `code-style.md`, with one echo line per file printed by the loader (so "always use snake_case for DB columns" only has to be said once, and you can SEE which instruction files were found). Instruction files carry typed sections: `## Rules` (standing constraints), `## Additional Steps` → `### After <phase>` (project-specific steps run at a skill phase boundary — e.g. duplicate an approved plan into OpenSpec), `## Constraints` (hard gates), `## Data Sources` (read-only sources to cross-check facts against), `## Verification Surface` (what each project check covers and does not, so a result is worded at the width that check actually earned), and `## Memory Backend`. Ask `/geniro:instructions` in plain English ("run X after ship", "verify status from my DB", "store learnings in my MCP"); it asks where the instruction should take effect, then fills that section.
 - **Memory is pluggable** — by default agent learnings (L2) live in `.geniro/knowledge/learnings.jsonl`. To route them through a custom backend — a memory MCP, a vector store, a knowledge graph — add a `## Memory Backend` block to the dedicated `memory.md` file (via `/geniro:instructions` — its own scope, kept separate from behavioral rules) naming the `write` + read-only `read` MCP tools (or actions) and a `mode` (`mirror` = keep the local file too, the default; `replace` = backend only). The orchestrator routes the `emit-learning` / `query-learnings` call-sites through the declared backend, redacting before any external store, read-only-screened and fail-open to the local file (`skills/_shared/memory-backend.md`).
 - **State survives compaction** — long pipelines checkpoint to T1.5 state files (`<task-dir>/state.md` or `state/<skill>/<slug>/state.md`); the SessionStart hook re-injects them after every `compact|resume|startup` event. Within-skill state files are slug-scoped per `skills/_shared/within-skill-state-handoff.md` so parallel sessions on different branches don't clobber each other.
+
+### Where ticket documents live
+
+By default each ticket's folder (`.geniro/planning/<ticket>/` with `spec.md`, `state.md`, `review.md`, `debug.md`, investigation notes) is written to the repository's main checkout, so every ticket sits in one place and survives `git worktree remove`.
+
+If you work with one linked worktree per ticket, set `GENIRO_PLANNING_ROOT=worktree` and a ticket's folder lives in the worktree its branch is checked out in instead. It is found the same way from every tree, so a session in main and a session in the worktree see the same files. Enable it by any one of:
+
+- Claude Code, for you only — in the main checkout's `.claude/settings.local.json` (Claude Code 2.1.211 or later reads it from the main checkout for every worktree of the repo; on Windows or an older version use `.claude/settings.json` or the shell instead):
+
+  ```json
+  { "env": { "GENIRO_PLANNING_ROOT": "worktree" } }
+  ```
+
+- Claude Code, for the team — the same `env` block in the committed `.claude/settings.json`.
+- Cursor and Codex — export `GENIRO_PLANNING_ROOT=worktree` in the shell that starts the session.
+- Answer the "Ticket docs" question in `/geniro:setup`, which writes the `settings.local.json` line.
+
+These always stay in the main checkout in both modes: `.geniro/instructions/`, `workflow/`, `actions/`, `knowledge/` (including `learnings.jsonl`), `_CODEBASE_MAP.md`, `_FEATURES.md` and other `_*.md` project files under `planning/`, and the internal skill state under `.geniro/state/`.
+
+Costs to weigh:
+
+- A ticket's documents are deleted when its worktree is removed.
+- `review.md` records which PR comments were already posted; it goes with the worktree, so reviewing the same PR again from a new worktree can post them again.
+- A multi-milestone plan does not see milestones finished in other worktrees.
+- A ticket started in main before you switched stays there until `/geniro:implement` next runs for it in its worktree and moves the folder.
+- Switching back to `main` does not move folders back.
 
 ### Custom instructions from an external directory
 

@@ -27,9 +27,9 @@ Every state file in `.geniro/` belongs to exactly one tier, set by its §T1-tabl
 
 | Tier | Purpose | Lifecycle | Worktree routing | Concurrency |
 |---|---|---|---|---|
-| **T1 — TASK ephemeral** | Transient subagent outputs / scratch (no frontmatter) | Created mid-run; deleted at the owning run's terminal exit | `<PLANNING_ROOT>` (main-rooted) | path-scoped via `<task-dir>` |
-| **T1.5 — TASK durable** | Frontmatter-bearing task artifacts owned by one skill run, but needed by downstream consumer skills (`/geniro:review` spec-compliance, `/geniro:implement` Adjustment Routing, `/geniro:debug`, `/geniro:refactor`) | Created at Phase 0; only the `planning/<task-dir>/` layout **survives Phase Ship** — the `<skill>/<slug>/` and singleton layouts are deleted at their own owning skill's terminal exit (see §Who cleans what, and when) | main-rooted: `<PLANNING_ROOT>` for the task-dir, `_geniro_state_dir` for `<skill>/<slug>`, `<PRIMARY_ROOT>` for the `/geniro:setup` singleton | path-scoped via `<task-dir>` or `<skill>/<slug>` or singleton `<skill>/state.md` |
-| **T2 — HANDOFF** | Inter-skill data handoff | Created by producer; overwritten on next produce; not auto-deleted | inside the unit dir, `<PLANNING_ROOT>/<unit>/` (main-rooted) | unit-scoped path |
+| **T1 — TASK ephemeral** | Transient subagent outputs / scratch (no frontmatter) | Created mid-run; deleted at the owning run's terminal exit | `<PLANNING_ROOT>` | path-scoped via `<task-dir>` |
+| **T1.5 — TASK durable** | Frontmatter-bearing task artifacts owned by one skill run, but needed by downstream consumer skills (`/geniro:review` spec-compliance, `/geniro:implement` Adjustment Routing, `/geniro:debug`, `/geniro:refactor`) | Created at Phase 0; only the `planning/<task-dir>/` layout **survives Phase Ship** — the `<skill>/<slug>/` and singleton layouts are deleted at their own owning skill's terminal exit (see §Who cleans what, and when) | `<PLANNING_ROOT>` for the task-dir; main-rooted: `_geniro_state_dir` for `<skill>/<slug>`, `<PRIMARY_ROOT>` for the `/geniro:setup` singleton | path-scoped via `<task-dir>` or `<skill>/<slug>` or singleton `<skill>/state.md` |
+| **T2 — HANDOFF** | Inter-skill data handoff | Created by producer; overwritten on next produce; not auto-deleted | inside the unit dir, `<PLANNING_ROOT>/<unit>/` | unit-scoped path |
 | **T3 — PERSISTENT** | Cross-session knowledge & user content | Never auto-deleted; CRUD or append-only | main-rooted | declared via `concurrency:` sub-attribute |
 
 **T1 vs T1.5 distinction.** T1 = ephemeral transient outputs without frontmatter — canonical list: the §T1 table below; they never pass through `validate_state_file` and are deleted at terminal exit via `${CLAUDE_PLUGIN_ROOT}/lib/clean-task-transients.sh` (`clean_task_transients <task-dir>` — the single source of the list). T1.5 = frontmatter-bearing durable artifacts (`spec.md`, `state.md`, `plan-*.md`, `milestone-*.md`) that downstream consumer skills read after the producing skill ships; the cleanup never touches them, so the user keeps them for audit or to re-run `/implement` against the same task-dir.
@@ -52,7 +52,7 @@ Transients left behind by an interrupted run are swept by the `/geniro:update` m
 
 ### Planning root and unit dir
 
-`<PLANNING_ROOT>` is always the main checkout's `.geniro/planning`; a task-dir in a linked worktree's ignored tree is destroyed with it. One unit of work keeps its human-facing artifacts in one folder, the unit dir `<PLANNING_ROOT>/<unit>/`: `spec.md`, `state.md`, and the handoffs `review.md`, `debug.md`, `debug-adversarial.md`. A branch binds to its unit by a dir whose frontmatter `branch:` matches, else a name match on the branch slug or ticket id, else the slug. `${CLAUDE_PLUGIN_ROOT}/lib/unit-dir.sh` is authoritative (`_geniro_planning_root`, `_geniro_unit_dir`, `_geniro_handoff_target`, `_geniro_handoff_path`). Every `<task-dir>` below is a unit dir.
+`<PLANNING_ROOT>` is the main checkout's `.geniro/planning` by default; with `GENIRO_PLANNING_ROOT=worktree` a unit dir lives in the worktree its branch is checked out in, resolved by `_geniro_planning_root`, and is destroyed with that worktree. One unit of work keeps its human-facing artifacts in one folder, the unit dir `<PLANNING_ROOT>/<unit>/`: `spec.md`, `state.md`, and the handoffs `review.md`, `debug.md`, `debug-adversarial.md`. A branch binds to its unit by a dir whose frontmatter `branch:` matches, else a name match on the branch slug or ticket id, else the slug. `${CLAUDE_PLUGIN_ROOT}/lib/unit-dir.sh` is authoritative (`_geniro_planning_root`, `_geniro_unit_dir`, `_geniro_handoff_target`, `_geniro_handoff_path`). Every `<task-dir>` below is a unit dir.
 
 ### T1 — ephemeral transient outputs (no frontmatter; deleted at terminal exit)
 
@@ -97,9 +97,9 @@ These files carry no frontmatter and never pass through `validate_state_file`; c
 
 ### No ad-hoc state files under `.geniro/state/`
 
-Every file under `.geniro/state/` conforms to one of the canonical layouts above: `state/<skill>/<slug>/state.md`, the `state/setup/state.md` singleton, or the audit-instructions report. A free-form file dropped directly under `.geniro/state/` — an ad-hoc working note such as `ci-201-verification-tracker.md`, carrying no frontmatter — is invisible to `validate_state_file`, to the SessionStart restore hook, and to the terminal-exit cleanup contract, so it neither resumes nor gets cleaned. Route a working note like that to `<PLANNING_ROOT>/<task-dir>/` (the scratch tier) instead, where the cleanup contract reaches it.
+Every file under `.geniro/state/` conforms to one of the canonical layouts above: `state/<skill>/<slug>/state.md`, the `state/setup/state.md` singleton, or the audit-instructions report. A free-form file dropped directly under `.geniro/state/` — an ad-hoc working note such as `ci-201-verification-tracker.md`, carrying no frontmatter — is invisible to `validate_state_file`, the SessionStart restore hook, and terminal-exit cleanup, so it neither resumes nor gets cleaned. Route such a note to `<PLANNING_ROOT>/<task-dir>/` (the scratch tier), where cleanup reaches it.
 
-Resolve the `.geniro/` root via `lib/repo-root.sh::_geniro_repo_root` — never manufacture a second `.geniro/` root inside a linked worktree: a split root fragments the file set the restore hook can discover, so a task started under one root cannot resume against the other.
+Resolve the `.geniro/` root via `lib/repo-root.sh::_geniro_repo_root`, and a unit dir's root via `_geniro_planning_root`; never manufacture another `.geniro/` root inside a linked worktree: a split root fragments the file set the restore hook can discover, so a task started under one root cannot resume against the other.
 
 ---
 
@@ -134,7 +134,7 @@ Resolve the `.geniro/` root via `lib/repo-root.sh::_geniro_repo_root` — never 
 | `checksum` | Manual-edit corruption detection (sha256 of body) |
 | `notes` | Free-form |
 | `geniro_kind` | Producer schema marker — informational only |
-| `geniro_schema_version` | Producer schema-version marker — informational only. For spec.md (`geniro_kind: design-doc`) the additive-optional frontmatter blocks bump it: `m5-v2`/`m5-v3` carry `workflow_refs[]` (tracker linkage + chain enrichment), `m5-v4` carries the optional `launch_config` block (`/geniro:plan`'s pre-set of `/geniro:implement`'s launch settings; canonical `${CLAUDE_PLUGIN_ROOT}/skills/_shared/launch-config-schema.md`). All of `m5-v1`..`m5-v4` are valid downstream; each block is additive-optional (absent = unchanged behavior). |
+| `geniro_schema_version` | Producer schema-version marker — informational only. For spec.md (`geniro_kind: design-doc`) the additive-optional frontmatter blocks bump it: `m5-v2`/`m5-v3` carry `workflow_refs[]` (tracker linkage + chain enrichment), `m5-v4` carries the optional `launch_config` block (`/geniro:plan`'s pre-set of `/geniro:implement`'s launch settings; canonical `${CLAUDE_PLUGIN_ROOT}/skills/_shared/launch-config-schema.md`). All of `m5-v1`..`m5-v4` are valid downstream. |
 
 ### T1.5 optional `approvals` array
 

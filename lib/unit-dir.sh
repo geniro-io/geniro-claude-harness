@@ -2,8 +2,24 @@
 # Unit dir resolver: every human-facing artifact of one unit of work lives in
 # ONE folder, <PLANNING_ROOT>/<unit>/, next to spec.md and state.md.
 #
-# PLANNING_ROOT (_geniro_planning_root) = <_geniro_repo_root>/.geniro/planning:
-#   always the main checkout, never a linked worktree.
+# PLANNING_ROOT (_geniro_planning_root [branch]) depends on the mode
+# (_geniro_planning_mode: env GENIRO_PLANNING_ROOT = main | worktree; unset or
+# empty = main; any other value warns on stderr and means main):
+#   main (default): <_geniro_repo_root>/.geniro/planning, the main checkout, never
+#     a linked worktree.
+#   worktree: <physical path of the linked worktree that has the branch checked
+#     out>/.geniro/planning (default: the current branch), so the answer is the
+#     same from any tree. Falls back to the main checkout's planning dir when the
+#     branch is an integration branch, is checked out in the main worktree (the
+#     first `git worktree list --porcelain` stanza), or is checked out nowhere.
+#     A detached HEAD (no branch) in a linked worktree resolves to that
+#     worktree's own planning dir; elsewhere to main. Rules 2-4 below search the
+#     branch's root first, then the main checkout's planning dir, so a ticket
+#     started in main keeps living there; rule 5 creates in the branch's root.
+# Only per-ticket unit dirs move: .geniro/{instructions,workflow,actions,knowledge},
+# _geniro_state_dir and the `_`-prefixed planning files stay in the main checkout.
+# _ud_planning_target routes a relative `.geniro/planning/<x>/...` path the same
+# way (its unit-dir lookup decides when <x> exists in both roots).
 #
 # _geniro_state_dir <skill> [branch] prints <_geniro_repo_root>/.geniro/state/<skill>/<branch slug>
 #   (default: the current branch). Never creates it. No skill: prints nothing.
@@ -56,8 +72,82 @@ if [ -z "${_UD_DEPS_LOADED:-}" ]; then
   _UD_DEPS_LOADED=1
 fi
 
+_ud_mode_set() {
+  case "${GENIRO_PLANNING_ROOT:-}" in
+    ''|main) _ud_mode=main ;;
+    worktree) _ud_mode=worktree ;;
+    *)
+      _ud_mode=main
+      if [ -z "${_GENIRO_PLANNING_WARNED:-}" ]; then
+        export _GENIRO_PLANNING_WARNED=1
+        echo "geniro: GENIRO_PLANNING_ROOT='$GENIRO_PLANNING_ROOT' is not main or worktree — ticket folders stay in the main checkout." >&2
+      fi
+      ;;
+  esac
+}
+
+_geniro_planning_mode() {
+  _ud_mode_set
+  printf '%s' "$_ud_mode"
+}
+
+# Physical path of the linked worktree that has branch $1 checked out; prints
+# nothing when none does. The first porcelain stanza is the main worktree and
+# never counts.
+_ud_worktree_of() {
+  local p
+  p="$(git worktree list --porcelain 2>/dev/null | awk -v want="refs/heads/$1" '
+    /^worktree / { n++; path = $0; sub(/^worktree /, "", path); hit = 0 }
+    $0 == "branch " want { hit = 1 }
+    /^$/ { if (hit && n > 1 && path != "") { print path; done = 1; exit } path = ""; hit = 0 }
+    END { if (!done && hit && n > 1 && path != "") print path }
+  ')" || true
+  [ -n "$p" ] || return 0
+  _gr_phys "$p" || true
+}
+
+# Sets, in the current shell, _ud_mode, _ud_main (the main checkout's planning
+# dir) and _ud_root (the planning dir for branch $1, default the current branch).
+_ud_root_into() {
+  local branch="${1-}" raw nl gd cdir top wt
+  nl=$'\n'
+  _ud_mode_set
+  _gr_resolve
+  _ud_main="$_GR_ROOT/.geniro/planning"
+  _ud_root="$_ud_main"
+  [ "$_ud_mode" = worktree ] || return 0
+  [ -n "$branch" ] || branch="$(git branch --show-current 2>/dev/null || true)"
+  if [ -z "$branch" ]; then
+    raw="$(git rev-parse --path-format=absolute --git-dir --git-common-dir --show-toplevel 2>/dev/null)" || raw=""
+    case "$raw" in
+      "--path-format=absolute"|"--path-format=absolute$nl"*) raw="${raw#--path-format=absolute}"; raw="${raw#"$nl"}" ;;
+    esac
+    gd="${raw%%"$nl"*}"
+    cdir=""; top=""
+    case "$raw" in
+      *"$nl"*) raw="${raw#*"$nl"}"; cdir="${raw%%"$nl"*}" ;;
+    esac
+    case "$raw" in
+      *"$nl"*) top="${raw#*"$nl"}"; top="${top%%"$nl"*}" ;;
+    esac
+    [ -z "$gd" ] || gd="$(_gr_phys "$gd" || true)"
+    [ -z "$cdir" ] || cdir="$(_gr_phys "$cdir" || true)"
+    [ -z "$top" ] || top="$(_gr_phys "$top" || true)"
+    if [ -n "$gd" ] && [ -n "$cdir" ] && [ "$gd" != "$cdir" ] && [ -n "$top" ]; then
+      _ud_root="$top/.geniro/planning"
+    fi
+    return 0
+  fi
+  _ud_load_head
+  _ud_is_integration "$branch" && return 0
+  wt="$(_ud_worktree_of "$branch")"
+  [ -z "$wt" ] || _ud_root="$wt/.geniro/planning"
+  return 0
+}
+
 _geniro_planning_root() {
-  printf '%s' "$(_geniro_repo_root)/.geniro/planning"
+  _ud_root_into "${1-}"
+  printf '%s' "$_ud_root"
 }
 
 _geniro_state_dir() {
@@ -90,7 +180,7 @@ _ud_scan_load() {
         }
       }
       close(f)
-    }' 2>/dev/null)"
+    }' 2>/dev/null)" || true
 }
 
 _ud_load_head() {
@@ -139,17 +229,34 @@ $_ud_scan
 EOF
 }
 
-# Unit dir for branch $1 under root $2; needs _ud_scan and _ud_head loaded.
+# _ud_scan of root $1, plus the main checkout's planning dir $2 when it differs
+# (searched after $1).
+_ud_scan_roots() {
+  local first
+  _ud_scan_load "$1"
+  [ "$1" != "$2" ] || return 0
+  first="$_ud_scan"
+  _ud_scan_load "$2"
+  if [ -n "$first" ] && [ -n "$_ud_scan" ]; then
+    _ud_scan="$first
+$_ud_scan"
+  else
+    _ud_scan="$first$_ud_scan"
+  fi
+}
+
+# Sets _ud_unit: the unit dir for branch $1 in root $2; the main checkout's
+# planning dir $3 is searched after $2 by rules 2-4. Needs _ud_scan and _ud_head.
 _ud_resolve() {
-  local branch="$1" root="$2" s t rest k d name found n
+  local branch="$1" root="$2" main="$3" s t rest k d name found n r
   s="$(_geniro_branch_slug "$branch")"
   if [ -z "$branch" ] || _ud_is_integration "$branch"; then
-    printf '%s' "$root/$s"
+    _ud_unit="$root/$s"
     return 0
   fi
 
-  d="$(_ud_bound_dirs "$branch" | head -n 1)"
-  if [ -n "$d" ]; then printf '%s' "$d"; return 0; fi
+  d="$(_ud_bound_dirs "$branch" | head -n 1)" || true
+  if [ -n "$d" ]; then _ud_unit="$d"; return 0; fi
 
   rest="$branch"
   case "$branch" in
@@ -158,52 +265,99 @@ _ud_resolve() {
   esac
   t="$(_geniro_branch_slug "$rest")"
   for name in "$t" "$s"; do
-    if [ -d "$root/$name" ] && ! _ud_bound_other "$root/$name" "$branch"; then
-      printf '%s' "$root/$name"
-      return 0
-    fi
+    for r in "$root" "$main"; do
+      if [ -d "$r/$name" ] && ! _ud_bound_other "$r/$name" "$branch"; then
+        _ud_unit="$r/$name"
+        return 0
+      fi
+    done
   done
 
-  k="$(printf '%s' "$rest" | grep -oE '[A-Za-z][A-Za-z0-9]*-[0-9]+' 2>/dev/null | head -n 1 | tr '[:upper:]' '[:lower:]')"
-  if [ -n "$k" ] && [ -d "$root" ]; then
-    n=0
-    found=""
-    while IFS= read -r d; do
-      [ -z "$d" ] && continue
-      name="${d%/}"; name="${name##*/}"
-      case "$name" in "$k"|"$k"-*) ;; *) continue ;; esac
-      _ud_bound_other "$d" "$branch" && continue
-      n=$((n + 1))
-      found="$d"
-    done <<EOF
-$(_ud_subdirs "$root")
+  k="$(printf '%s' "$rest" | grep -oE '[A-Za-z][A-Za-z0-9]*-[0-9]+' 2>/dev/null | head -n 1 | tr '[:upper:]' '[:lower:]')" || true
+  if [ -n "$k" ]; then
+    for r in "$root" "$main"; do
+      [ -d "$r" ] || continue
+      n=0
+      found=""
+      while IFS= read -r d; do
+        [ -z "$d" ] && continue
+        name="${d%/}"; name="${name##*/}"
+        case "$name" in "$k"|"$k"-*) ;; *) continue ;; esac
+        _ud_bound_other "$d" "$branch" && continue
+        n=$((n + 1))
+        found="$d"
+      done <<EOF
+$(_ud_subdirs "$r")
 EOF
-    if [ "$n" -eq 1 ]; then printf '%s' "$found"; return 0; fi
+      if [ "$n" -eq 1 ]; then _ud_unit="$found"; return 0; fi
+      if [ "$n" -gt 1 ]; then break; fi
+    done
   fi
 
   if [ -d "$root/$t" ] && _ud_bound_other "$root/$t" "$branch"; then
-    printf '%s' "$root/$s"
+    _ud_unit="$root/$s"
   else
-    printf '%s' "$root/$t"
+    _ud_unit="$root/$t"
   fi
 }
 
-_geniro_unit_dir() {
-  local branch="${1-}" root
-  [ -z "$branch" ] && branch="$(git branch --show-current 2>/dev/null || true)"
-  root="$(_geniro_planning_root)"
+# Resolves the branch's unit dir in the current shell: sets _ud_root, _ud_main,
+# _ud_unit and _ud_branch.
+_ud_unit_into() {
+  _ud_branch="${1-}"
+  [ -n "$_ud_branch" ] || _ud_branch="$(git branch --show-current 2>/dev/null || true)"
+  _ud_root_into "$_ud_branch"
   _ud_load_head
-  _ud_scan_load "$root"
-  _ud_resolve "$branch" "$root"
+  _ud_scan_roots "$_ud_root" "$_ud_main"
+  _ud_resolve "$_ud_branch" "$_ud_root" "$_ud_main"
+}
+
+# Sets _ud_target to the absolute path for a relative `.geniro/planning/<x>/...`
+# target ($1); empty (the caller keeps its own resolution) in mode main, for
+# `_`/`.`-prefixed <x>, for a top-level file, or when the path is not under
+# planning. <x> existing under the branch's root wins, else <x> existing in the
+# main checkout, else the branch's root; when <x> exists in main and the root
+# differs, the unit-dir resolver decides, so the two always agree.
+_ud_target_into() {
+  local rest="${1#.geniro/planning/}" x base
+  _ud_target=""
+  [ "$rest" != "$1" ] || return 0
+  x="${rest%%/*}"
+  case "$x" in ''|_*|.*) return 0 ;; esac
+  _ud_mode_set
+  [ "$_ud_mode" = worktree ] || return 0
+  _ud_root_into
+  if [ "$x" = "$rest" ] && [ ! -d "$_ud_root/$x" ] && [ ! -d "$_ud_main/$x" ]; then return 0; fi
+  base="$_ud_root"
+  if [ "$_ud_root" != "$_ud_main" ] && [ -e "$_ud_main/$x" ]; then
+    _ud_branch="$(git branch --show-current 2>/dev/null || true)"
+    _ud_load_head
+    _ud_scan_roots "$_ud_root" "$_ud_main"
+    _ud_resolve "$_ud_branch" "$_ud_root" "$_ud_main"
+    if [ "${_ud_unit##*/}" = "$x" ]; then
+      base="${_ud_unit%/*}"
+    elif [ ! -e "$_ud_root/$x" ]; then
+      base="$_ud_main"
+    fi
+  fi
+  _ud_target="$base/$rest"
+}
+
+_ud_planning_target() {
+  _ud_target_into "$1"
+  printf '%s' "$_ud_target"
+}
+
+_geniro_unit_dir() {
+  _ud_unit_into "${1-}"
+  printf '%s' "$_ud_unit"
 }
 
 _geniro_handoff_target() {
-  local name="${1-}" branch="${2-}" root unit d
-  [ -z "$branch" ] && branch="$(git branch --show-current 2>/dev/null || true)"
-  root="$(_geniro_planning_root)"
-  _ud_load_head
-  _ud_scan_load "$root"
-  unit="$(_ud_resolve "$branch" "$root")"
+  local name="${1-}" d unit branch
+  _ud_unit_into "${2-}"
+  unit="$_ud_unit"
+  branch="$_ud_branch"
   set --
   [ -f "$unit/$name.md" ] && set -- "$unit/$name.md"
   if [ -n "$branch" ] && ! _ud_is_integration "$branch"; then
