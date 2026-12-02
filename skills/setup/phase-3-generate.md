@@ -46,6 +46,7 @@ Generated CLAUDE.md sections — other skills look these headings up by name, so
 - `<PRIMARY_ROOT>/.geniro/workflow/<tracker>.md` — per the `issue_tracker` approval (§2.4), installed from `${CLAUDE_PLUGIN_ROOT}/skills/setup/workflow-templates/` (a stub for non-Linear). Include the AI-disclosure prefix section, a `## Searching for issues` heading, and a `## PR description` heading in every workflow file — filled in for Linear, left as an unfilled placeholder for the user to complete in the non-Linear stub.
 - `<PRIMARY_ROOT>/.geniro/instructions/{plan,implement}.md` — only when the `openspec` approval is "Yes" (§2.4b). Merge `${CLAUDE_PLUGIN_ROOT}/skills/setup/instruction-templates/openspec-plan.md`'s `## Additional Steps` → `### After user-approve` subsection into `plan.md`, and `${CLAUDE_PLUGIN_ROOT}/skills/setup/instruction-templates/openspec-implement.md`'s `### After ship` subsection into `implement.md`, creating either file from its scaffold in `${CLAUDE_PLUGIN_ROOT}/skills/setup/instruction-templates/instruction-file-scaffolds.md` first when absent.
 - `<PRIMARY_ROOT>/.geniro/state/setup/state.md` — frontmatter update (`phase: generate → validate`). The singleton state file lives in `PRIMARY_ROOT`, not `PROJECT_ROOT` (they differ in a linked worktree; rehydration and cleanup look in the main one).
+- `<PRIMARY_ROOT>/.claude/settings.local.json` — per the `planning_root` approval (§2.4c): "The ticket's worktree" sets `env.GENIRO_PLANNING_ROOT` to `worktree`; "Main checkout" sets `"main"` when the committed `.claude/settings.json` says `worktree` (local outranks it), else removes the key. Merge into the existing JSON or create the file, keeping every other key.
 - `$CLAUDE_USER_DIR/hooks/geniro-statusline.js` — statusline script copy (§3.6); a user-config write outside PROJECT_ROOT.
 - `$CLAUDE_USER_DIR/settings.json` — `statusLine` entry (§3.6); edited only with the user's confirmation when an entry already points elsewhere.
 - `$HOME/.cursor/{skills,agents}/` and `$HOME/.cursor/hooks.json` — the Cursor profile install (§3.7): symlinks to the plugin's generated Cursor skill and subagent copies, plus its hook entries merged into an existing `hooks.json`. A user-config write outside PROJECT_ROOT, listed when `$HOME/.cursor/` exists and the plugin root carries `cursor/skills/`.
@@ -62,14 +63,12 @@ Section merge runs **orchestrator-inline** — no subagent spawn. The four merge
 Recompute `PRIMARY_ROOT` via the Mode A snippet from `${CLAUDE_PLUGIN_ROOT}/skills/_shared/primary-worktree.md` inside this same Bash call — Mode A owns the recompute-per-call rule.
 
 ```bash
-# workflow/ + instructions/ are cross-session → primary worktree. planning/ task-dirs follow `${CLAUDE_PLUGIN_ROOT}/skills/_shared/state-tier-spec.md` §Path roots.
-# knowledge/ writers self-route to the repo root via lib/repo-root.sh — this cwd mkdir is a convenience.
-mkdir -p "$PRIMARY_ROOT"/.geniro/workflow "$PRIMARY_ROOT"/.geniro/instructions "$PRIMARY_ROOT"/.geniro/planning .geniro/knowledge
+mkdir -p "$PRIMARY_ROOT"/.geniro/workflow "$PRIMARY_ROOT"/.geniro/instructions "$PRIMARY_ROOT"/.geniro/planning "$PRIMARY_ROOT"/.geniro/knowledge
 ```
 
 #### `.gitignore` re-include procedure
 
-Apply `${CLAUDE_PLUGIN_ROOT}/skills/_shared/gitignore-negation.md` in the same Bash call that resolved `PRIMARY_ROOT`, with `workflow instructions` as the directories that must stay committed. It drops a bare `.geniro/` line if present (that line would ignore the whole tree and defeat every negation), then idempotently appends `.geniro/*`, `!.geniro/`, `!.geniro/<dir>/`, and `!.geniro/<dir>/**` to the primary worktree's `.gitignore`.
+Apply `${CLAUDE_PLUGIN_ROOT}/skills/_shared/gitignore-negation.md` in the same Bash call that resolved `PRIMARY_ROOT`, with `workflow instructions` as the directories that must stay committed. It drops a bare `.geniro/` line if present (that line would ignore the whole tree and defeat every negation), then idempotently appends `.geniro/*`, `!.geniro/`, `!.geniro/<dir>/`, and `!.geniro/<dir>/**` to the primary worktree's `.gitignore`. Also ignore `.claude/settings.local.json` there when §3.3 wrote it.
 
 ### 3.6 Install statusline
 

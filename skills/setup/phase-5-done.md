@@ -11,6 +11,8 @@ Wrote:
 <instruction file> (45 lines — project-specific only)   (plus CLAUDE.md, a one-line `@AGENTS.md` import, when only AGENTS.md pre-existed)
 .gitignore (updated .geniro/ ignores)
 
+Ticket documents: <main checkout | each ticket's worktree>
+
 Detected:
 Stack: node/npm + jest tests + ESLint
 Default branch: main (auto-detected)
@@ -18,6 +20,7 @@ Default branch: main (auto-detected)
 Cursor: installed the Geniro skills, subagents, and hooks into ~/.cursor/   (only when §3.7 ran)
 Codex: installed Geniro — trust its hooks once in /hooks; run skills as $geniro:<slug>   (only when §3.8 installed it)
 Codex: Geniro is already installed   (only when §3.8 found it installed)
+Cursor and Codex: export GENIRO_PLANNING_ROOT=worktree in your shell   (only when the pick is the worktree and Cursor or Codex was set up)
 Codex: not installed — <the error | no plugin checkout to install from>; install by hand per the plugin README, "Using with Codex"   (only when §3.8 failed or found no source)
 
 Next:
@@ -37,9 +40,9 @@ Use `AskUserQuestion` (header: `"Onboard"`):
 - **Label:** `"Map codebase now (Recommended)"` / **Description:** `"Run /geniro:onboard to scan the codebase and produce _CODEBASE_MAP.md — gives all skills structural awareness of your project."`
 - **Label:** `"Skip — I'll do it later"` / **Description:** `"You can run /geniro:onboard any time."`
 
-Run §5.3 state file cleanup next regardless of the pick — the Definition of done requires it to run on every success path, not only "Skip" (§5.3 itself carries the one carve-out). Then: on "Map codebase now" → print `Running /geniro:onboard...` and invoke the onboard skill inline (same session, no restart needed); on "Skip" → done.
+Run §5.3 state file cleanup next regardless of the pick. Then: on "Map codebase now" → print `Running /geniro:onboard...` and invoke the onboard skill inline (same session, no restart needed); on "Skip" → done.
 
-**Skip this AUQ in re-run mode** — the user already has a codebase map from a prior `/geniro:onboard` run (or chose to skip it). Re-run is for refreshing CLAUDE.md and running migrations, not re-onboarding.
+**Skip this AUQ in re-run mode** — the user already mapped or declined; re-run refreshes CLAUDE.md and runs migrations.
 
 ### 5.3 State file cleanup
 

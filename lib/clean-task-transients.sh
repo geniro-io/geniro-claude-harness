@@ -5,7 +5,7 @@
 #
 # Callers pass the dir that owns the scratch — a planning task-dir, or a slug dir
 # under .geniro/state/<skill>/. A relative `.geniro/…` path resolves into the main
-# checkout. Both producer skills that write into .geniro/planning/<task-dir>/ call
+# checkout (a `.geniro/planning/<ticket>` one follows GENIRO_PLANNING_ROOT). Both producer skills that write into .geniro/planning/<task-dir>/ call
 # this at their terminal exit (/resolve deletes its own dir and does not).
 # /geniro:implement cleaned its own task-dir already;
 # /geniro:plan is read-only on SOURCE but still owns the scratch it writes, so it
@@ -42,6 +42,8 @@ if [ -z "${_CTT_DEPS_LOADED:-}" ]; then
   _ctt_script_dir="$(cd "$(dirname "$_ctt_self")" && pwd)"
   # shellcheck disable=SC1091
   source "$_ctt_script_dir/repo-root.sh"
+  # shellcheck disable=SC1091
+  source "$_ctt_script_dir/unit-dir.sh"
   _CTT_DEPS_LOADED=1
 fi
 
@@ -49,8 +51,18 @@ clean_task_transients() {
   local task_dir="${1:-}"
   [ -n "$task_dir" ] || return 0
   case "$task_dir" in
-    .geniro/*) task_dir="$(_geniro_repo_root)/$task_dir" ;;
-    ./.geniro/*) task_dir="$(_geniro_repo_root)/${task_dir#./}" ;;
+    ./.geniro/*) task_dir="${task_dir#./}" ;;
+  esac
+  case "$task_dir" in
+    .geniro/*)
+      _ud_target_into "$task_dir"
+      if [ -n "$_ud_target" ]; then
+        task_dir="$_ud_target"
+      else
+        _gr_resolve
+        task_dir="$_GR_ROOT/$task_dir"
+      fi
+      ;;
   esac
   [ -d "$task_dir" ] || return 0
   # ui-verify.png and playwright-verify.png are the single-screenshot names the

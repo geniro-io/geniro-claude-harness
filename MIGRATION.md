@@ -10,6 +10,20 @@ For users installing the plugin fresh (no pre-existing `.geniro/`), this file is
 
 ## v5.0.0
 
+### New opt-in: keep each ticket's folder in its own worktree
+
+Set `GENIRO_PLANNING_ROOT=worktree` (see the README, "Where ticket documents live") and a ticket's folder under `.geniro/planning/` is written to the linked worktree its branch is checked out in, instead of the main checkout. Nothing changes unless you set it; the default stays `main`.
+
+**Action required:** None.
+
+**Auto-detect:** N/A — an opt-in setting, not a state change.
+
+**Auto-fix:** N/A
+
+**Severity:** LOW — behavior is unchanged until the setting is turned on.
+
+---
+
 ### Session-bound skill state, the audit report and planning now always live in the main checkout
 
 Every `.geniro/` write now lands in the repository's main checkout, never in a linked git worktree, so everything can be analysed in one place. Session-bound skill state (`/geniro:debug`, `/geniro:refactor`, `/geniro:onboard`, `/geniro:investigate`, `/geniro:resolve`, `/geniro:audit-instructions`) and the `/geniro:audit-instructions` dated report moved from the worktree's `.geniro/state/` to `<main>/.geniro/state/`. A project that tracks `.geniro/planning` in git now gets planning written to the main checkout too, where it can be committed from if you want it in history; the plugin no longer special-cases it. A bare-hub layout (`<hub>/.bare` plus a `<hub>/.git` file) resolves to the hub, not to its first worktree.
