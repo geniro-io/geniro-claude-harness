@@ -1,5 +1,14 @@
 #!/usr/bin/env bash
-# session-start-restore.sh — SessionStart hook (matcher: "compact|resume|startup").
+# session-start-restore.sh — SessionStart hook (matcher: "compact").
+#
+# Wired on compaction only. Its output differs between sessions (resolved paths,
+# a growing approvals list), so injected at startup it would sit at the front of
+# every new session's first request and break the prompt cache shared across
+# sessions; on resume the transcript already carries the whole conversation, so
+# re-injecting only repeats it. After a compaction the context is rebuilt from
+# the summary anyway, so the block costs no cache. Cursor's sessionStart still
+# reaches it through cursor/hooks/claude-hook-shim.sh as source "startup", which
+# is why the startup and resume branches below stay.
 #
 # Responsibilities:
 #   1. Read $SOURCE from input (compact|resume|startup|clear); exit 0 on clear.

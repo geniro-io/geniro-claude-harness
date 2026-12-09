@@ -57,11 +57,10 @@ Four-layer taxonomy: L1 Working / L2 Episodic / L3 Semantic / L4 Procedural.
 
 ## Compaction Survival (M3)
 
-SessionStart hook re-establishes context across `compact|resume|startup`. `clear` is explicitly excluded (respects user intent).
+SessionStart hook re-establishes context after `compact` only. `startup` and `resume` are excluded: its block differs between sessions, so at startup it would break the prompt cache new sessions share, and a resumed transcript already holds what it would repeat. `clear` is excluded too (respects user intent).
 
 - Hook only emits pointers and directives in `additionalContext` — it does NOT load helpers itself. The model executes the refresh protocol on its next turn.
 - Side-effects already completed (git push, PR comment, Slack notify) are surfaced as hard-imperative do-not-repeat warnings via `non-resumable-actions[]` in state frontmatter.
-- Cold startup with no active T1.5 task suppresses the `systemMessage` one-liner.
 - Hook is read-only on state.md; only writes to `learnings.jsonl` (auto-archive path).
 
 ---

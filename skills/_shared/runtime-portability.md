@@ -50,7 +50,7 @@ A missing question tool is common and usually wrong (hosts rename it); a missing
 
 ## Where hooks do not run — self-enforce the conventions
 
-Claude Code wires `hooks/hooks.json` (the `.geniro/` force-add guard, SessionStart restore). Codex also loads it from the plugin install, but only once the user trusts the hooks, and a run cannot tell whether they did — so a Codex run self-enforces regardless, since a check beside a running hook costs nothing. Every other runtime never reads that file. Wherever the hooks are not running, apply the check the hook would have applied before the corresponding action:
+Claude Code wires `hooks/hooks.json` (the `.geniro/` force-add guard, post-compaction restore). Codex also loads it from the plugin install, but only once the user trusts the hooks, and a run cannot tell whether they did — so a Codex run self-enforces regardless, since a check beside a running hook costs nothing. Every other runtime never reads that file. Wherever the hooks are not running, apply the check the hook would have applied before the corresponding action:
 
 | Lost hook | Self-enforce |
 |---|---|
