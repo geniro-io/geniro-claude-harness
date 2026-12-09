@@ -10,6 +10,20 @@ For users installing the plugin fresh (no pre-existing `.geniro/`), this file is
 
 ## v5.0.0
 
+### Task context is restored after a compaction only, not at session start or resume
+
+The SessionStart restore hook now fires on `compact` alone. A new session no longer opens with the "Active task detected" block (task folder, files, recorded decisions, standing rules), and a resumed session no longer gets that block again. The block differs between sessions, so at the front of a new session it broke the prompt cache sessions otherwise share; a resumed session already holds the whole conversation. To pick up an in-flight task in a new session, re-invoke its skill: each skill finds its own `state.md` and resumes from it. Under Cursor, `sessionStart` still restores.
+
+**Action required:** None.
+
+**Auto-detect:** N/A — a hook wiring change, not a state change.
+
+**Auto-fix:** N/A
+
+**Severity:** LOW — post-compaction restore is unchanged; learnings auto-archive now runs after a compaction instead of at every session start.
+
+---
+
 ### New opt-in: keep each ticket's folder in its own worktree
 
 Set `GENIRO_PLANNING_ROOT=worktree` (see the README, "Where ticket documents live") and a ticket's folder under `.geniro/planning/` is written to the linked worktree its branch is checked out in, instead of the main checkout. Nothing changes unless you set it; the default stays `main`.

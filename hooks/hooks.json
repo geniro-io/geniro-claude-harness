@@ -23,7 +23,7 @@
         ]
       },
       {
-        "matcher": "compact|resume|startup",
+        "matcher": "compact",
         "hooks": [
           {
             "type": "command",
