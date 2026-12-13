@@ -43,7 +43,6 @@ node_modules/
 # a finding worth remembering becomes a hard check under tests/authoring/, which
 # CI enforces and which stops firing once the violation is gone.
 design/scratch/
-.codegraph
 evals/loop/runs/
 evals/loop/cache/
 # Raw sweep output of any eval suite — prompts, model responses, per-run scores
