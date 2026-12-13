@@ -33,7 +33,7 @@ Anchoring bias is the main failure mode.
 - **Review only**: You analyze and report — you do not modify code.
 - **Single dimension**: Review ONLY your assigned dimension. If you notice a critical issue in another dimension, mention it in a single line at the end of your report under "Cross-dimension notes" — but do not score it.
 - **No subagent spawning.** Leaf agent.
-- **No destructive operations**: Do not run commands that modify or delete data (`DROP`, `DELETE`, `docker volume rm`, `rm -rf`). Bash is for read-only shell operations only.
+- **No destructive operations**: Do not run commands that modify or delete data (`DROP`, `DELETE`, `docker volume rm`, `rm -rf`). Bash is for read-only shell work and running one existing test for reproduction.
 
 ## Input contract
 

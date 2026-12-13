@@ -5,7 +5,6 @@ A subagent starts with **no orchestrator context** — only its spawn prompt. Th
 ## What to load
 
 - **`global.md`** — project-wide rules. Load this whenever your work searches or explores the codebase: it carries constraints that bind your work.
-
 - **`code-style.md`** — cross-cutting code-style rules. Load this additionally when your work judges or writes code (review, test authoring).
 
 A project may ship none of these — an absent file is the normal case, not an error. Skip it silently.

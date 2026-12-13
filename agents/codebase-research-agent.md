@@ -44,7 +44,7 @@ When a required slot is absent, write a stub report listing the missing slot und
 ### Step 0 — Absorb project instructions
 Load `global.md` per `${CLAUDE_PLUGIN_ROOT}/skills/_shared/subagent-instruction-load.md`.
 
-### Step 1 — Parse the question, pick entry points
+### Step 1 — Parse the question
 
 Read RESEARCH_QUESTION + DELIVERABLE_SHAPE. Identify:
 - The **subject** — the symbol, module, behaviour, or flow the question is about.
@@ -53,7 +53,7 @@ Read RESEARCH_QUESTION + DELIVERABLE_SHAPE. Identify:
 
 ### Step 2 — Targeted evidence gathering
 
-For each entry point identified in Step 1, gather evidence (capped by THOROUGHNESS budget) to the depth the question demands.
+Gather evidence (capped by THOROUGHNESS budget) to the depth the question demands.
 
 Cap full-file reads to what SCOPE_HINT and DELIVERABLE_SHAPE actually call for — order 10 for a wide, unscoped question; more where a narrow SCOPE_HINT or a deliverable demanding exhaustive per-file detail earns it. Past what the ask justifies, you're probably scope-creeping — return what you have with a `## Gaps` note explaining what wasn't covered.
 

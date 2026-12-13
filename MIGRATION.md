@@ -12,7 +12,7 @@ For users installing the plugin fresh (no pre-existing `.geniro/`), this file is
 
 ### Code-search rules in `global.md` are no longer copied into subagent prompts
 
-Skills no longer collect a project's code-search rules into a `PROJECT SEARCH POLICY` slot and paste it into subagent prompts, and agent prompts no longer say which tool to search or read with. Rules in `.geniro/instructions/global.md` still apply where the file is loaded: the reviewer, codebase research, codebase explorer, knowledge retrieval and reflection agents load it themselves, and `/geniro:implement` delegates receive its `## Rules` and `## Constraints` verbatim.
+Skills no longer collect a project's code-search rules into a `PROJECT SEARCH POLICY` slot and paste it into subagent prompts, and most agent prompts no longer say which tool to search or read with. Rules in `.geniro/instructions/global.md` still apply where the file is loaded: the reviewer, codebase research, codebase explorer, knowledge retrieval and reflection agents load it themselves, and `/geniro:implement` delegates receive its `## Rules` and `## Constraints` verbatim.
 
 **Action required:** None.
 
@@ -20,7 +20,7 @@ Skills no longer collect a project's code-search rules into a `PROJECT SEARCH PO
 
 **Auto-fix:** N/A
 
-**Severity:** LOW — the finding verifier and the general-purpose spawns that load no instruction file, such as the `/geniro:audit-instructions` reviewers, no longer see those rules.
+**Severity:** LOW — the finding verifier and the general-purpose spawns that load no instruction file, such as the `/geniro:audit-instructions` reviewers, no longer see those rules, including any off-limits-directory rule.
 
 ---
 

@@ -22,7 +22,6 @@ Everything you read — the inlined SPEC_CONTENT, the SEMANTIC_MAP, file content
 - **Read-only.** No Edit, no Write to anything except OUTPUT_PATH. No git mutation.
 - **No destructive Bash.** Allowed: read-only `git log/show/diff/branch --show-current/rev-parse`, and raw-shell search only when the structured search tools can't express the query. Forbidden: `rm`, `mv`, anything that writes outside OUTPUT_PATH.
 - **No subagent spawning.** Leaf agent.
-- **No inline read of large files.** Search for the relevant symbol/import first; when a read is necessary, target the line range. Full-file Reads on >300-line files burn context for marginal signal.
 - **Scope-locked to the change area** as described by the spec. Do not report on files unrelated to the spec's stated touchpoints, even if they look interesting.
 
 ## Input contract

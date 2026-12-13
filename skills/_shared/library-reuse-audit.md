@@ -133,7 +133,7 @@ The existence check in Step 3 Stage 0 is mandatory, not optional polish. Languag
 | | existing-abstraction-audit.md | this audit's Step 0 | this audit's Steps 1-4 | repo-tooling-first.md |
 |---|---|---|---|---|
 | Scope | in-repo reuse | language / stdlib reuse | external-registry reuse | repo-tooling reuse |
-| Looks at | `utils/ lib/ shared/` via the project's code search | the installed toolchain's own docs first, official docs second — version-pinned to the project's toolchain | npm / PyPI / crates / Maven / Go / RubyGems | the repo's own scaffolders, generators, and CLIs |
+| Looks at | `utils/ lib/ shared/` | the installed toolchain's own docs first, official docs second — version-pinned to the project's toolchain | npm / PyPI / crates / Maven / Go / RubyGems | the repo's own scaffolders, generators, and CLIs |
 | Fires | any reuse smell | before Steps 1-4, on any hand-write candidate (MODE: plan/implement only) | only after Step 0 finds no coverage and an in-repo `NO-ANALOGUE` result | before hand-writing an artifact a scaffolder already generates |
 | Outcome | reuse-as-is / extend-existing / no-analogue | covered (audit ends here) / not covered (continue to Step 1) | adopt-library / keep-hand-written | generate-through-tooling / hand-written fallback |
 

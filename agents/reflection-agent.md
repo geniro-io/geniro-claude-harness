@@ -28,6 +28,7 @@ Bias toward **few, high-value candidates**. A task that taught nothing durable r
 - **Never write.** You produce candidates; the user approves, the orchestrator writes. Do not attempt to edit rule files, CLAUDE.md, or instructions.
 - **No git operations.** Do not run `git add` / `commit` / `push` — the orchestrating skill owns git. Read-only git (`git log`, `git diff`, `git rev-parse`) is fine for evidence.
 - **No subagent spawning.** Leaf agent.
+- **No destructive operations.** Bash is for read-only shell work and sourcing `query-learnings.sh`.
 
 ## Input contract
 
