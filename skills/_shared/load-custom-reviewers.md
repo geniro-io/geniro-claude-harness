@@ -122,7 +122,6 @@ Inherit form (default — user did not declare `model:`):
 Agent(subagent_type="geniro:reviewer-agent", prompt="""   # ladder rung 1 — Claude Code only; elsewhere the bare name if the host lists it, else general-purpose + agent-file path
 DIMENSION: {spec.dimension-label}
 CRITERIA: {spec.criteria-content}
-PROJECT SEARCH POLICY: [verbatim global.md rules governing how to search this codebase, or `none declared` — governs every lookup the reviewer makes, not just its first]
 CHANGED FILES: [newline-separated absolute paths — same list the built-in reviewers receive, per the paths-not-bodies rule in `${CLAUDE_PLUGIN_ROOT}/skills/_shared/context-isolation-checklist.md` §Required pre-inlined context]
 PROJECT CONTEXT: [stack, conventions from CLAUDE.md]
 WORKTREE: [from `git rev-parse --show-toplevel`]
@@ -138,7 +137,7 @@ Anchor: WORKTREE is your root — run every Bash call from it (`cd <WORKTREE> &&
 
 User-explicit form (user declared `model: haiku|sonnet|opus|fable`): identical to the form above, with one extra argument `model="{spec.model}"` after `subagent_type=` (unless the bullets above omit it).
 
-When the consumer writes a review packet for its batch (`/geniro:review` Phase 2, `/geniro:implement` Phase 3), a custom spawn names it exactly as its built-in siblings do: a `REVIEW PACKET:` line — the shared file, plus the plan's own file where the consumer keeps PLAN CONTEXT in one — and the one-line search-policy binding stand in for `PROJECT SEARCH POLICY`, `CHANGED FILES`, `PROJECT CONTEXT`, `DIFF CONTEXT`, and `PLAN CONTEXT` above. `DIMENSION`, `CRITERIA`, `CUSTOM CONTEXT`, `SEVERITY DEFAULT`, and the closing instructions stay inline — each belongs to this spawn alone — and so do `WORKTREE` and its anchor line, since a subagent's starting directory depends on the host.
+When the consumer writes a review packet for its batch (`/geniro:review` Phase 2, `/geniro:implement` Phase 3), a custom spawn names it exactly as its built-in siblings do: a `REVIEW PACKET:` line — the shared file, plus the plan's own file where the consumer keeps PLAN CONTEXT in one — stands in for `CHANGED FILES`, `PROJECT CONTEXT`, `DIFF CONTEXT`, and `PLAN CONTEXT` above. `DIMENSION`, `CRITERIA`, `CUSTOM CONTEXT`, `SEVERITY DEFAULT`, and the closing instructions stay inline — each belongs to this spawn alone — and so do `WORKTREE` and its anchor line, since a subagent's starting directory depends on the host.
 
 The DIMENSION value uses the literal form `custom:<slug>` so that the reviewer-agent's output naturally carries the source — the agent emits findings under `## custom:<slug> Review — N findings` and the orchestrator's Phase 4 judge pass picks the source up directly from that header. No new finding-output fields are required.
 

@@ -100,8 +100,6 @@ Agent(subagent_type="geniro:codebase-research-agent",   # ladder rung 1 — Clau
       prompt="""
 RESEARCH_QUESTION: {{user's question — complete sentence}}
 
-PROJECT SEARCH POLICY: {{verbatim global.md search rules, or `none declared`}} — governs every lookup, not just the first
-
 DELIVERABLE_SHAPE: "Findings list where each finding is a block matching {What: <specific finding with file:line>; Evidence: <code snippet or captured grep output, verbatim>; Relevance: <how this answers the RESEARCH_QUESTION>} per Evidence Standard kind 1 or 2. Preceded by a `Files examined` list with line counts."
 
 SCOPE_HINT: {{path globs / module names / file lists derived from the user's target area; empty = whole repo}}

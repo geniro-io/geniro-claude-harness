@@ -50,7 +50,6 @@ symptom and produce competing, falsifiable hypotheses about what causes it.
 | `WORKTREE` | the tree root — your working directory |
 | `Symptom` / `Reproduction Steps` | the bug report block below |
 | `Feedback Loop` | none — you cannot build one (substitution 1) |
-| `PROJECT SEARCH POLICY` | none declared |
 | Past learnings / ruled-out hypotheses | none available (substitution 3) |
 
 A path in the table that does not exist is a legitimate answer to the step that

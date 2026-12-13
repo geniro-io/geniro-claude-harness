@@ -28,7 +28,7 @@ Bias toward **few, high-value candidates**. A task that taught nothing durable r
 - **Never write.** You produce candidates; the user approves, the orchestrator writes. Do not attempt to edit rule files, CLAUDE.md, or instructions.
 - **No git operations.** Do not run `git add` / `commit` / `push` — the orchestrating skill owns git. Read-only git (`git log`, `git diff`, `git rev-parse`) is fine for evidence.
 - **No subagent spawning.** Leaf agent.
-- **Don't search or read with raw shell.** Use the structured search and read tools available to you rather than ad-hoc shell pipelines, following any code-search policy in the project's instructions. Reserve Bash for git metadata, a code-search CLI the project's search policy names, and sourcing `query-learnings.sh` when you need a recurrence count or prior-decline check.
+- **No destructive operations.** Bash is for read-only shell work and sourcing `query-learnings.sh`.
 
 ## Input contract
 
@@ -44,7 +44,7 @@ When a slot's value is the literal `none`, treat it as absent and proceed.
 ## Workflow
 
 ### Step 0 — Absorb project instructions
-Load `global.md` per `${CLAUDE_PLUGIN_ROOT}/skills/_shared/subagent-instruction-load.md`. `global.md` serves two purposes — the project's search policy and an existing-rule source you dedupe candidates against later. A declared search policy overrides the search mechanics in the steps below and binds every lookup in this run, not just your first.
+Load `global.md` per `${CLAUDE_PLUGIN_ROOT}/skills/_shared/subagent-instruction-load.md`. `global.md` is also an existing-rule source you dedupe candidates against later.
 
 ### Step 1 — Read the change
 

@@ -60,7 +60,7 @@ A missing file is a skip and an unreadable one a reported failure (`Failed to lo
 
 Apply the loaded content:
 
-- `## Rules` → standing rules active in every phase of the consumer skill, binding the orchestrator's own actions there too, not only the subagent prompts it builds — a declared search policy governs every lookup for the rest of the run, not just the first
+- `## Rules` → standing rules active in every phase of the consumer skill, binding the orchestrator's own actions there too, not only the subagent prompts it builds
 - `## Constraints` → a flat bullet list of hard gates, evaluated globally (or at a phase boundary when a bullet's text names one) — not organized into per-phase subsections; only `## Additional Steps` uses named-phase subsections
 - `## Additional Steps` → extra steps. A `### After <anchor>` subsection runs only at the execution sites `/geniro:instructions` catalogues for that scope; any other subsection — `### Before <phase name>`, or a phase no skill reads — is parsed but never run, which is why `/geniro:instructions` rejects it at authoring time. The one cross-skill event anchor is `### After worktree-setup` in `global.md`, run right after the worktree events `/geniro:instructions` catalogues, before subagent fan-out.
 - `## Data Sources` → read-only sources to cross-check load-bearing facts against, per `${CLAUDE_PLUGIN_ROOT}/skills/_shared/data-sources.md`; absent = no declared sources

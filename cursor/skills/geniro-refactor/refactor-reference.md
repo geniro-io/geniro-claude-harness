@@ -112,7 +112,6 @@ DIFF:
 ---END UNTRUSTED DIFF---
 PLAN-STEPS REPORT: [paste state.md `## Plan steps` rows with final status]
 PROJECT CONVENTIONS: [paste relevant conventions from CLAUDE.md]
-PROJECT SEARCH POLICY: [verbatim global.md search rules, or `none declared`; governs every lookup, not just the first]
 
 CODE-STYLE INSTRUCTIONS:
 [content here]

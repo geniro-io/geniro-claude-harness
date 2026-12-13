@@ -211,7 +211,6 @@ The orchestrator pre-resolves these slots and inlines them in the prompt:
 | `TASK_DESCRIPTION` | `$ARGUMENTS` or `spec.title`; truncation length owned by `${CLAUDE_PLUGIN_ROOT}/agents/knowledge-retrieval-agent.md` §Input contract |
 | `INFERRED_TAGS` | Tag list inferred by the orchestrator from task description (e.g., `react,auth,bug`) |
 | `TASK_CHAIN_CONTEXT` | The related-task chain block from `${CLAUDE_PLUGIN_ROOT}/skills/_shared/task-chain-context.md`, or omitted when empty |
-| `PROJECT SEARCH POLICY` | Verbatim `global.md` search rules, or `none declared` — governs every lookup, not just the first |
 | `BACKEND_LEARNINGS` | Under a `## Memory Backend` block routing `learnings`, the entries the orchestrator read per `${CLAUDE_PLUGIN_ROOT}/skills/_shared/memory-backend.md` §3; omitted otherwise |
 | `OUTPUT_PATH` | `<task-dir>/.kr-out.md` |
 
@@ -226,7 +225,6 @@ HANDOFF_PATHS: [absolute paths, one per line; empty when none]
 TASK_DESCRIPTION: [pre-inlined]
 INFERRED_TAGS: [comma-separated list]
 TASK_CHAIN_CONTEXT: [omit this line when empty; otherwise wrap the pre-inlined chain block in ---BEGIN UNTRUSTED TASK-CHAIN--- / ---END UNTRUSTED TASK-CHAIN---]
-PROJECT SEARCH POLICY: [verbatim global.md search rules, or `none declared`; governs every lookup, not just the first]
 BACKEND_LEARNINGS: [omit this line when no backend routes learnings; otherwise wrap the entries in ---BEGIN UNTRUSTED BACKEND-LEARNINGS--- / ---END UNTRUSTED BACKEND-LEARNINGS---]
 
 OUTPUT_PATH: [absolute path under <task-dir>]
@@ -248,7 +246,6 @@ The orchestrator pre-resolves these slots and inlines them in the prompt:
 | `RULES_DIR` | `.claude/rules/` (absolute path under WORKTREE) |
 | `SEMANTIC_MAP` | Pre-inlined `_CODEBASE_MAP.md` body (~2K tokens) |
 | `TASK_CHAIN_CONTEXT` | Same related-task chain block (or omitted when empty) — gives the explorer the surrounding chain of work |
-| `PROJECT SEARCH POLICY` | Verbatim `global.md` search rules, or `none declared` — governs every lookup, not just the first |
 | `OUTPUT_PATH` | `<task-dir>/.ce-out.md` |
 
 `SPEC_CONTENT` and `SEMANTIC_MAP` carry content this run did not author — wrap each inside the untrusted-content fence (`${CLAUDE_PLUGIN_ROOT}/skills/_shared/untrusted-content-defense.md`) before substituting; the codebase-explorer-agent contract treats spec and handoff content as untrusted, so the producer side matches.
@@ -266,7 +263,6 @@ SEMANTIC_MAP:
 [pre-inlined _CODEBASE_MAP.md body]
 ---END UNTRUSTED SEMANTIC-MAP---
 TASK_CHAIN_CONTEXT: [omit this line when empty; otherwise wrap the pre-inlined chain block in ---BEGIN UNTRUSTED TASK-CHAIN--- / ---END UNTRUSTED TASK-CHAIN---]
-PROJECT SEARCH POLICY: [verbatim global.md search rules, or `none declared`; governs every lookup, not just the first]
 
 OUTPUT_PATH: [absolute path under <task-dir>]
 
@@ -347,7 +343,6 @@ The orchestrator pre-resolves these slots per delegate:
 | `PAIRED_TEST` | The test path this slice must make pass, and what it asserts |
 | `CODE_STYLE` | Pre-inlined code-style / conventions content relevant to `ALLOWED_FILES`, or omit when none applies |
 | `PROJECT RULES / CONSTRAINTS` | The loaded `global.md` + `implement.md` `## Rules` and `## Constraints` sections, verbatim — a delegate never self-loads either file, so this slot is the only way a project hard gate (e.g. "Database migrations must be backwards-compatible") reaches the code the delegate writes; omit when neither file carries either section |
-| `PROJECT SEARCH POLICY` | Verbatim `global.md` search rules, or `none declared` — governs every lookup the delegate makes, not just the first |
 
 ```
 Agent(subagent_type="general-purpose", description="Implementing: <todo summary>",   # cost class: light (mid) — model-tiering.md §Cost classes
@@ -361,7 +356,6 @@ EXEMPLAR_FILES: [pre-inlined content of 1-3 files to mirror]
 PAIRED_TEST: [path + what it asserts]
 CODE_STYLE: [pre-inlined code-style / conventions content, or omit this line when none applies]
 PROJECT RULES / CONSTRAINTS: [verbatim ## Rules + ## Constraints content from global.md and implement.md, or omit this line when neither file carries either section]
-PROJECT SEARCH POLICY: [verbatim global.md search rules, or `none declared`; governs every lookup, not just the first]
 
 Implement TODO_SPEC_EXCERPT against ALLOWED_FILES only — nothing beyond the slice. Match the
 surrounding files' conventions and honor PROJECT RULES / CONSTRAINTS exactly as it would bind the
@@ -479,9 +473,9 @@ Spawn reviewer-agents in parallel — one spawn per dimension, all in the SAME a
 
 **Pass paths, never bodies — criteria files and changed files alike.** `reviewer-agent` can Read, and an inlined body is payload the reviewer re-reads anyway (a pre-inlined changed file also duplicates DIFF CONTEXT, once per dimension per round). Inline a criteria body only where the reviewer cannot Read the path but you can, and say so in the slot; when unreadable for you too, pass no criteria and let the reviewer's §Fallback strategy run. Custom reviewers keep passing content — `load-custom-reviewers.md` returns `criteria-content` from the user's own file.
 
-**The round's review packet — shared context, written once.** Slots the round's reviewers share go into files written once, in the response that declares the set, and each prompt names them by path (`${CLAUDE_PLUGIN_ROOT}/skills/_shared/context-isolation-checklist.md` §Required pre-inlined context, "A payload a whole parallel batch shares"): shared text repeated in every prompt holds the last reviewer back by the whole batch's worth of it. Write a fresh packet each round, since the diff and prior-round findings change, into the run's scratch space outside the repo — the host's session scratchpad, else a `mktemp -d` directory. `common.md` carries, in order: `PROJECT SEARCH POLICY` (the `global.md` search rules verbatim, or `none declared`), CHANGED FILES, SPEC CONTEXT, PROJECT CONTEXT, REUSE INVENTORY, PRIOR-ROUND FINDINGS, and the path of `diff.md`, which holds DIFF CONTEXT and, from round N+1, FIX DIFF.
+**The round's review packet — shared context, written once.** Slots the round's reviewers share go into files written once, in the response that declares the set, and each prompt names them by path (`${CLAUDE_PLUGIN_ROOT}/skills/_shared/context-isolation-checklist.md` §Required pre-inlined context, "A payload a whole parallel batch shares"): shared text repeated in every prompt holds the last reviewer back by the whole batch's worth of it. Write a fresh packet each round, since the diff and prior-round findings change, into the run's scratch space outside the repo — the host's session scratchpad, else a `mktemp -d` directory. `common.md` carries, in order: CHANGED FILES, SPEC CONTEXT, PROJECT CONTEXT, REUSE INVENTORY, PRIOR-ROUND FINDINGS, and the path of `diff.md`, which holds DIFF CONTEXT and, from round N+1, FIX DIFF.
 
-DIFF CONTEXT, FIX DIFF, SPEC CONTEXT, and PRIOR-ROUND FINDINGS carry content this run did not author: wrap each in the untrusted-content fence as it is written into the packet, with its canonical label (`${CLAUDE_PLUGIN_ROOT}/skills/_shared/untrusted-content-defense.md` §Untrusted-content fence) — `DIFF` for either diff, `PRIOR-ROUND` for prior-round findings, `PLAN` for spec content, as the codebase-explorer template does for `spec.md`. The rest (search policy, DIMENSION, CRITERIA FILES, CHANGED FILES, PROJECT CONTEXT, REUSE INVENTORY) is this orchestrator's own authorship and stays unfenced. The packet slots:
+DIFF CONTEXT, FIX DIFF, SPEC CONTEXT, and PRIOR-ROUND FINDINGS carry content this run did not author: wrap each in the untrusted-content fence as it is written into the packet, with its canonical label (`${CLAUDE_PLUGIN_ROOT}/skills/_shared/untrusted-content-defense.md` §Untrusted-content fence) — `DIFF` for either diff, `PRIOR-ROUND` for prior-round findings, `PLAN` for spec content, as the codebase-explorer template does for `spec.md`. The rest (DIMENSION, CRITERIA FILES, CHANGED FILES, PROJECT CONTEXT, REUSE INVENTORY) is this orchestrator's own authorship and stays unfenced. The packet slots:
 
 - **CHANGED FILES** — round 1: newline-separated absolute paths this run edited; round N+1: only the paths the preceding fix round edited. The reviewer reads each one to review it.
 - **DIFF CONTEXT** — `git diff $(git merge-base <base> HEAD) -- <paths>`, working tree included, every round (nothing is committed before Ship, so there is no round sha); the merge-base diff tells the reviewer which code this run wrote, for each finding's NEW or PRE-EXISTING tag. `<base>` resolves per `${CLAUDE_PLUGIN_ROOT}/skills/_shared/scope-anchor.md` §The rule, and `<paths>` is the set CHANGED FILES names this round. New untracked files show no hunk; the reviewer reads them from CHANGED FILES.
@@ -498,7 +492,6 @@ Agent(subagent_type="reviewer-agent", description="Self-review: <dim>", prompt="
 WORKTREE: [from `git rev-parse --show-toplevel`]
 DIMENSION: bugs | security | architecture | tests | intent
 REVIEW PACKET: [absolute path of this round's common.md] — read it in full before starting: its sections are part of this prompt, and the diff is reachable only through it.
-PROJECT SEARCH POLICY: the packet's first section, verbatim — it governs every lookup you make, not only the first. [When it names a tool, its exact invocation and its shell form when it has one. When the project declares none, write `PROJECT SEARCH POLICY: none declared` here instead.]
 CRITERIA FILES: [absolute paths only, one per line — this dimension's criteria file(s) from the reviewer dimensions table below, plus `${CLAUDE_PLUGIN_ROOT}/skills/_shared/review-criteria/spec-compliance-criteria.md` for `architecture` whenever SPEC-COMPLIANCE SCOPE is rendered. Read each one before reviewing.]
 [ALSO CHECK — render for `architecture` only: `ALSO CHECK: docs-staleness — README / architecture-doc / contributing-guide references to patterns or files this diff renamed or removed.`]
 [SPEC-COMPLIANCE SCOPE — render for `architecture` only, and only when the run resolved a real spec.md (SPEC CONTEXT is the spec, not an `## Inline Plan`): `SPEC-COMPLIANCE SCOPE: apply all of spec-compliance-criteria.md except §LINEAR CONTEXT supplement, §Cross-PR scope split, §Output anchor, the "fires whenever PLAN CONTEXT is non-`none`" sentence (the orchestrator already decided to run this check), the `open_questions[]` entry in §Spec-premise validation (the INTENT-CHECK finding is the gate), and the draft / bot-author / revert bullets of §Common false positives. The packet's SPEC CONTEXT is your PLAN CONTEXT. Run every check against the run's full changed set — the merge-base diff plus untracked files — not this round's CHANGED FILES or FIX DIFF. No PR exists yet: treat PR-body and PR-metadata evidence as absent, and accept code comments or docs instead. Tag every spec-compliance finding [NEW]: an omission or divergence belongs to this change. Also flag a changed file that the spec's excluded scope names, or that no spec item accounts for, as MEDIUM [INTENT-CHECK]. Anchor each finding to the changed file:line, or to the spec section when no file applies.`]

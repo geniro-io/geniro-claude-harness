@@ -87,7 +87,7 @@ Reviewers and fix agents are `subagent_type="general-purpose"` with the rubric p
 
 ## PHASE 0 — Scope & inventory
 
-1. **Load custom instructions.** Apply `${CLAUDE_PLUGIN_ROOT}/skills/_shared/load-custom-instructions.md` with `SKILL_SLUG: audit-instructions`, `LOAD_TIER: rules-only`, `MODE: initial-load`. From the loaded `global.md` `## Rules`, extract the search-governing subset (a code index to query before plain-text search, a required lookup tool, an off-limits directory) into `$PROJECT_SEARCH_POLICY` for the Phase 2 spawn template — `none declared` when `global.md` declares nothing about searching.
+1. **Load custom instructions.** Apply `${CLAUDE_PLUGIN_ROOT}/skills/_shared/load-custom-instructions.md` with `SKILL_SLUG: audit-instructions`, `LOAD_TIER: rules-only`, `MODE: initial-load`.
 2. **Parse `$ARGUMENTS`:**
    - Empty → full audit (all dimensions, every surface found).
    - `--quick` → Phase 1 battery only; skip Phases 2-3; Phases 4-5 still run on the machine findings and the T0 candidates adjudicated inline (Phase 1). The subtraction-sweep invariant still binds: sweep for bloat orchestrator-inline over the run's scope and report it.
@@ -111,7 +111,7 @@ If `--quick`: adjudicate the secret and unsafe-directive candidates yourself, pe
 
 ## PHASE 2 — Parallel dimension reviewers
 
-**Refresh custom instructions.** Apply `${CLAUDE_PLUGIN_ROOT}/skills/_shared/load-custom-instructions.md` with `SKILL_SLUG: audit-instructions`, `LOAD_TIER: rules-only`, `MODE: refresh`. Compaction since the previous load may have silently dropped the rules — re-Read all files and echo per the helper's contract. Re-derive `$PROJECT_SEARCH_POLICY` from the refreshed `global.md` before composing the reviewer batch's `PROJECT SEARCH POLICY:` slots below — a dropped policy would silently strip the search-governing rules from every reviewer prompt.
+**Refresh custom instructions.** Apply `${CLAUDE_PLUGIN_ROOT}/skills/_shared/load-custom-instructions.md` with `SKILL_SLUG: audit-instructions`, `LOAD_TIER: rules-only`, `MODE: refresh`. Compaction since the previous load may have silently dropped the rules — re-Read all files and echo per the helper's contract.
 
 Spawn the selected reviewers in ONE response. Each prompt is self-contained — reviewers must not need to discover their own rubric. The spawn template, per-dimension paste notes, and the sharding rule are in the reference §Reviewer spawn template — you already have that file open from Phase 0.
 
