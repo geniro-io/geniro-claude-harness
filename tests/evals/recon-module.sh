@@ -46,7 +46,7 @@ cat > "$TMP/report.txt" <<'EOF'
 - change_scope: small
 - Risk flags: auth boundary via `req.tenantId`
 - Some prose bullet the rubric cannot score
-- Context loaded: search-policy=absent
+- Context loaded: project-rules=absent
 EOF
 jq -Rs '{type:"result", result:., is_error:false, usage:{}}' < "$TMP/report.txt" > "$TMP/raw-explorer.json"
 python3 "$LOOP/loop_lib.py" parse --parser recon-items "$TMP/raw-explorer.json" > "$TMP/findings.json" 2>"$TMP/parse.err"

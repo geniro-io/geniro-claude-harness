@@ -1,12 +1,11 @@
 # Subagent — load project instructions
 
-A subagent starts with **no orchestrator context** — only its spawn prompt. The project rules the orchestrator loaded (search policy, code-style, constraints) do not reach it automatically. So an agent that explores or judges code loads the project's instruction files itself, mirroring what the orchestrator loads via `${CLAUDE_PLUGIN_ROOT}/skills/_shared/load-custom-instructions.md`.
+A subagent starts with **no orchestrator context** — only its spawn prompt. The project rules the orchestrator loaded (code-style, constraints) do not reach it automatically. So an agent that explores or judges code loads the project's instruction files itself, mirroring what the orchestrator loads via `${CLAUDE_PLUGIN_ROOT}/skills/_shared/load-custom-instructions.md`.
 
 ## What to load
 
-- **`global.md`** — project-wide rules. Load this whenever your work searches or explores the codebase: it may define **how to search this project** — a code index to query before plain-text search, a required lookup tool, a directory that is off-limits — plus other constraints that change which tool you reach for.
+- **`global.md`** — project-wide rules. Load this whenever your work searches or explores the codebase: it carries constraints that bind your work.
 
-  A declared search policy **outranks the default search steps written into your own workflow below**, and it governs every lookup for the whole run. Two failures are worth naming because they look like compliance from the inside: applying the policy to your first lookup and reverting to your default for the remaining thirty, and reading the policy without acting on it because your workflow already told you to search another way. If the policy names a tool you cannot see, load it by name when you have a tool-search capability — a runtime that defers tool schemas leaves it absent from your surface until then. With no such capability, use the policy's shell form, or your default search when it gives none: a plugin agent carries no MCP tools.
 - **`code-style.md`** — cross-cutting code-style rules. Load this additionally when your work judges or writes code (review, test authoring).
 
 A project may ship none of these — an absent file is the normal case, not an error. Skip it silently.
@@ -20,10 +19,8 @@ You have Bash, so resolve the path yourself:
 
 The orchestrator may have pre-inlined `code-style.md`'s whole content as a `CODE-STYLE INSTRUCTIONS:` labeled slot in your prompt. A whole-file slot and the on-disk file are the same source (the file is authoritative, the slot is a context-saving copy), so when the slot is present, skip that file's read.
 
-`PROJECT SEARCH POLICY:` is different in kind and does NOT license skipping anything: it carries only the search-governing subset of `global.md`, so the rest of that file — every project-wide rule that is not about searching — has still not reached you. Read `global.md` as normal; the slot tells you which of its rules govern your lookups, not that you have seen it. A slot reading `none declared` is an answer rather than an omission: the project declared no search policy and your default search applies.
-
 ## Echo what you loaded
 
-Print one line naming each file you loaded and the search policy you are about to follow — `Loaded global.md — search policy: <one clause>` or `Loaded global.md — no search policy declared` or `No global.md found`. A silent load is indistinguishable from a skipped one, and this step is the head of a long workflow where a skip costs nothing visible at the time and shapes every lookup afterwards. The echo is what makes the skip surface in your own run.
+Print one line naming each file you loaded — `Loaded global.md` or `No global.md found`. A silent load is indistinguishable from a skipped one, and this step is the head of a long workflow where a skip costs nothing visible at the time. The echo is what makes the skip surface in your own run.
 
 It surfaces nowhere else: the orchestrator receives your report, never your narration. So carry the same fact into your report's summary section as a `Context loaded:` line, per your own output schema and `${CLAUDE_PLUGIN_ROOT}/skills/_shared/skip-visibility.md` §The load report. Report what actually happened — a slot you were handed is `slot`, a file you opened is `read`, a project that ships none is `absent`, a read that failed is `unreadable`. An agent reporting a load it did not make removes the one signal the spawn site has.

@@ -19,7 +19,7 @@ Canonical procedure for "before creating new code, check what already exists" â€
    - Behavioral keywords (e.g., `debounce`, `memoize`, `parse`, `serialize`)
    - Type / signature fragments where applicable
 
-2. **Search designated helper directories.** Search (case-insensitive) with the project's code-search tooling across the project's conventional helper directories:
+2. **Search designated helper directories.** Search (case-insensitive) across the project's conventional helper directories:
    - `utils/`, `lib/`, `shared/`, `helpers/`, `services/`
    - Shared component, hook, constant / enum / type locations, wherever the project keeps them â€” a review search covers these as well as the changed module's neighbours
    - Plus any project-specific directories named in CLAUDE.md

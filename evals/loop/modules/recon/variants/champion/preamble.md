@@ -40,7 +40,6 @@ not available here; the STEP still runs, only the mechanism changes.
 | `HANDOFF_DIR` | `.geniro/state/handoff/` |
 | `RULES_DIR` | `.claude/rules/` |
 | `SEMANTIC_MAP` | `.geniro/planning/_CODEBASE_MAP.md` — read it from disk |
-| `PROJECT SEARCH POLICY` | none declared |
 | `INFERRED_TAGS` | infer them yourself from the spec title and body |
 | `OUTPUT_PATH` | none — return the report as your final message instead of writing a file |
 

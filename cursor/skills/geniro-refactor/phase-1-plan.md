@@ -43,7 +43,7 @@ On Phase 1 entry, in order:
 ### 1.2 Scope discovery + baseline + coverage check
 
 1. **Parse `$ARGUMENTS`** to understand what is being refactored and why.
-2. **Find all related files** with the project's code-search tooling (follow the project's search policy from `global.md` — reach for its code index when one is configured). Read all files in scope to understand current organization, dependencies, imports, and test coverage.
+2. **Find all related files** and read the ones in scope to understand current organization, dependencies, imports, and test coverage.
 2.5. **Prior-work scan.** Apply `${CLAUDE_PLUGIN_ROOT}/skills/_shared/prior-work-scan.md` against the refactor target parsed in step 1 and the scope files step 2 just found — already named, so this is the read-only carve-out `${CLAUDE_PLUGIN_ROOT}/skills/_shared/scope-anchor.md` §Forbidden discovery moves draws around an already-named target, not target discovery. An open PR or ticket touching the same module is live evidence a sibling is in flight and argues for a smaller perturbation surface, ahead of tier classification (§1.3) and plan-build (§1.6) where that scope call is made. On a hit, §4 owns the gate shape; persist the pick under `category: prior_work_scan` via `atomic_state_append_list_item`.
 3. **Prior-planning context.** Scope follows `${CLAUDE_PLUGIN_ROOT}/skills/_shared/scope-anchor.md`. Check: `<PLANNING_ROOT>/*/`, workflow files (`<PRIMARY_ROOT>/.geniro/workflow/*.md` per `${CLAUDE_PLUGIN_ROOT}/skills/_shared/primary-worktree.md` Mode A), `<PRIMARY_ROOT>/.geniro/knowledge/learnings.jsonl` (search for scope-file keywords — a different query from §1.1's inferred-tag query, routed through the same memory-backend routing), and git state (worktree root, current branch, recent commits, working-tree status).
 4. **Read project convention files** referenced in CLAUDE.md.
@@ -90,12 +90,12 @@ The orchestrator runs the 6 smell detection categories, the Named smell baseline
 
 **Per-smell procedure:**
 
-1. Apply the 6 smell categories (duplication / long methods / god classes / dead code / tight coupling / type+import issues) via Read + the project's code-search tooling against the FILES IN SCOPE from Phase 1 §1.2.
+1. Apply the 6 smell categories (duplication / long methods / god classes / dead code / tight coupling / type+import issues) against the FILES IN SCOPE from Phase 1 §1.2.
 2. Match the scope files against the **Named smell baseline** in `${CLAUDE_PLUGIN_ROOT}/skills/_shared/refactor-patterns.md` § Code Smell Detection — the named smells (Feature Envy, Shotgun Surgery, Primitive Obsession, and the rest of that list) that fall outside the 6 categories above.
 3. Apply the **Helper Placement** rule at `${CLAUDE_PLUGIN_ROOT}/skills/_shared/refactor-patterns.md` § Helper Placement — flag an extracted helper sitting away from its one non-test call site without clearing one of the three bars (Rule of Three, hidden complexity callers need not know, a tested seam).
 4. Apply the Deepening Opportunities lens — read `${CLAUDE_PLUGIN_ROOT}/skills/_shared/architecture-vocabulary.md` first for vocabulary grounding, then scan for shallow modules / pass-through wrappers / repeated cross-call orchestration / heavily depended-on code that hides little.
 5. For every detected smell, run the canonical **Existing Abstraction Audit** at `${CLAUDE_PLUGIN_ROOT}/skills/_shared/existing-abstraction-audit.md` — apply its Procedure (search designated helper directories, categorize REUSE-AS-IS / EXTEND / NO-ANALOGUE, force-fit guard, Rule of Three). Emit candidates inline alongside each smell using the audit's Output format. A NO-ANALOGUE result is where the plan would hand-extract a new shared helper; before that, check the smell's domain against the trigger-domain list and severity guidance in `${CLAUDE_PLUGIN_ROOT}/skills/_shared/library-reuse-audit.md` § MODE: review, substituting the smell's domain for that mode's diff-scoped trigger (Phase 1 plans against no diff). On a match, write the maintained-library category (or `none found`) into the smell's `library_reuse` field. That domain check is all refactor borrows: no `[PRODUCT-DECISION]` tag, `Options:` block, candidate research, install, manifest entry, gate, or routing to `/geniro:implement` applies.
-6. Count consumers per smell with the project's code-search tooling (a code index returns dependents directly when configured; otherwise a count-mode structured search), scoped by language (`*.ts` / `*.py` / etc).
+6. Count consumers per smell.
 7. Public-surface guard: flag smells that change public API signature, module export, or shared type — these are HIGH-risk regardless of consumer count.
 
 Output (write directly to state.md `## Smells Detected`):

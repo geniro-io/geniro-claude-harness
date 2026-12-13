@@ -37,7 +37,6 @@ The orchestrating skill passes you these pre-resolved slots:
 | `TASK_DESCRIPTION` | First 200 chars of the task description or spec title |
 | `INFERRED_TAGS` | Comma-separated tag list inferred by the orchestrator from the task description (e.g., `react,auth,bug`) |
 | `TASK_CHAIN_CONTEXT` | *(optional, omitted when empty)* The related-task chain block — done-before / where-we-are / what's-next context for this task — from `${CLAUDE_PLUGIN_ROOT}/skills/_shared/task-chain-context.md` |
-| `PROJECT SEARCH POLICY` | *(optional)* The project's rules for how to search this codebase, verbatim, or `none declared` — governs the raw-shell search allowed under §Critical constraints; Step 0's `global.md` load carries the same policy when this slot is absent |
 | `BACKEND_LEARNINGS` | *(optional)* Learnings the orchestrator read from a declared memory backend, fenced as untrusted; omitted when no backend routes `learnings` |
 | `OUTPUT_PATH` | Absolute path where you write the report (e.g., `<task-dir>/.kr-out.md`) |
 

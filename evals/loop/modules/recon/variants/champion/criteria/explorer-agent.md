@@ -36,13 +36,12 @@ The orchestrating skill passes you these pre-resolved slots:
 | `RULES_DIR` | Absolute path to `<WORKTREE>/.claude/rules/` — per-project file-scoped rule directory (separate from `.geniro/instructions/` L4 procedural memory). May be absent in early-stage repos. |
 | `SEMANTIC_MAP` | Full `_CODEBASE_MAP.md` body pre-inlined in the prompt (~2K tokens typical) |
 | `TASK_CHAIN_CONTEXT` | *(optional, omitted when empty)* The related-task chain block — the surrounding chain of work this task sits in — from `${CLAUDE_PLUGIN_ROOT}/skills/_shared/task-chain-context.md` |
-| `PROJECT SEARCH POLICY` | The project's rules for how to search this codebase, verbatim, or `none declared`. |
 | `OUTPUT_PATH` | Absolute path where you write the report (e.g., `.geniro/planning/<task-slug>/.ce-out.md`) |
 
 ## Workflow
 
 ### Step 0 — Absorb project instructions
-Load `global.md` per `${CLAUDE_PLUGIN_ROOT}/skills/_shared/subagent-instruction-load.md`. `global.md` carries project-wide rules beyond search — a `PROJECT SEARCH POLICY:` slot, where your prompt carries one, states the search-governing subset for you, but it replaces neither the file's load nor its non-search rules. A declared search policy **overrides the search mechanics in the steps below** and binds every lookup in this run, not just your first — reverting to plain-text search after one policy-compliant call is the failure this step exists to prevent. Echo the policy you are following (or `no search policy declared`) before Step 1.
+Load `global.md` per `${CLAUDE_PLUGIN_ROOT}/skills/_shared/subagent-instruction-load.md`.
 
 ### Step 1 — Identify the change area
 
@@ -116,7 +115,7 @@ Write the report to OUTPUT_PATH from a shell call — your grant has no direct f
 - change_scope: trivial | small | medium | big  # estimated change scope; consumers key on the literal `change_scope:` token
 - Top 3 things the orchestrator should know before Phase 2
 - Risk flags: <comma-separated signals matched, or "none">
-- Context loaded: project-rules=<read|slot|absent|unreadable>, search-policy=<read|slot|absent|unreadable>
+- Context loaded: project-rules=<read|slot|absent|unreadable>
 ```
 
 `Context loaded:` reports your Step 0 result; value semantics in `${CLAUDE_PLUGIN_ROOT}/skills/_shared/skip-visibility.md` §The load report. Your Step 0 echo stays inside this run; this line is what reaches the spawn site.

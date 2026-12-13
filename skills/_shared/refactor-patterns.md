@@ -103,7 +103,7 @@ Deepening findings are subject to the same Step 2 Change Impact Scoring as smell
 
 For each detected smell, score its change impact before including it in the plan:
 
-1. **Count consumers**: count the files that import or reference the symbol being changed — use the project's code-search tooling (a code index returns the dependents directly when one is configured; otherwise a count-mode structured search), scoped to the project's language (e.g., `*.ts` for TypeScript, `*.py` for Python).
+1. **Count consumers**: count the files that import or reference the symbol being changed.
 2. **Classify risk** based on consumer count:
 
 | Consumers | Risk | Action |

@@ -53,7 +53,7 @@ For each claim, materialize its applicable-source list — the matching built-in
 | Claim kind | Re-verification |
 |---|---|
 | File:line snippet | Read the file, confirm the snippet text matches at the cited lines |
-| Search result | Re-run the search through the loaded search policy (the project's declared tool, else plain search); compare hit count and matched lines. An absence ("0 hits") is verified only when the same probe is shown to return a hit on a case that must match, per `${CLAUDE_PLUGIN_ROOT}/skills/_shared/evidence-standard.md` §Evidence ladder; truncated output or unexamined hits are not zero |
+| Search result | Re-run the search; compare hit count and matched lines. An absence ("0 hits") is verified only when the same probe is shown to return a hit on a case that must match, per `${CLAUDE_PLUGIN_ROOT}/skills/_shared/evidence-standard.md` §Evidence ladder; truncated output or unexamined hits are not zero |
 | Command output | Re-run the command, compare output |
 | Commit / blame | Run `git show <hash>` or `git blame -L <range> <file>`, compare |
 | External fact (library version, API behavior) | Re-fetch the source URL or re-search; compare wording |

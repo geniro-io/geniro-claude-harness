@@ -10,6 +10,20 @@ For users installing the plugin fresh (no pre-existing `.geniro/`), this file is
 
 ## v5.0.0
 
+### Code-search rules in `global.md` are no longer copied into subagent prompts
+
+Skills no longer collect a project's code-search rules into a `PROJECT SEARCH POLICY` slot and paste it into subagent prompts, and agent prompts no longer say which tool to search or read with. Rules in `.geniro/instructions/global.md` still apply where the file is loaded: the reviewer, codebase research, codebase explorer, knowledge retrieval and reflection agents load it themselves, and `/geniro:implement` delegates receive its `## Rules` and `## Constraints` verbatim.
+
+**Action required:** None.
+
+**Auto-detect:** N/A — a prompt change, not a state change.
+
+**Auto-fix:** N/A
+
+**Severity:** LOW — the finding verifier and the general-purpose spawns that load no instruction file, such as the `/geniro:audit-instructions` reviewers, no longer see those rules.
+
+---
+
 ### Task context is restored after a compaction only, not at session start or resume
 
 The SessionStart restore hook now fires on `compact` alone. A new session no longer opens with the "Active task detected" block (task folder, files, recorded decisions, standing rules), and a resumed session no longer gets that block again. The block differs between sessions, so at the front of a new session it broke the prompt cache sessions otherwise share; a resumed session already holds the whole conversation. To pick up an in-flight task in a new session, re-invoke its skill: each skill finds its own `state.md` and resumes from it. Under Cursor, `sessionStart` still restores.
